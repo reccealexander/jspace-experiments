@@ -1,0 +1,42 @@
+[1s] matrix metrics done
+[3s] loaded 30 held-out texts
+[110s] readout metrics done (3325 positions)
+[122s] eval multihop done
+[143s] eval multilingual done
+[157s] eval poetry done
+[166s] eval order-ops done
+[180s] eval association done
+[194s] eval typo done
+
+        lens | mean over layers 10-24 (~35-90% depth)
+             | rel_fro    cos |  top1 top10     KL
+    lens_n10 |   0.325  0.943 | 0.640 0.703  0.547
+    lens_n25 |   0.240  0.967 | 0.706 0.766  0.336
+    lens_n50 |   0.147  0.988 | 0.813 0.853  0.112
+   lens_n100 |   0.122  0.992 | 0.843 0.876  0.075
+   lens_n200 |   0.113  0.993 | 0.832 0.868  0.089
+   lens_n466 |   0.078  0.996 | 0.886 0.910  0.043
+       logit |       -      - | 0.200 0.227  6.213
+
+pass@10 by eval set (all layers)
+        lens |   multihop multilingu     poetry  order-ops associatio       typo
+         ref |      0.452      0.440      0.020      0.373      0.020      0.562
+    lens_n10 |      0.458      0.446      0.010      0.309      0.000      0.531
+    lens_n25 |      0.417      0.442      0.010      0.336      0.010      0.552
+    lens_n50 |      0.440      0.448      0.020      0.382      0.010      0.573
+   lens_n100 |      0.440      0.445      0.020      0.309      0.020      0.583
+   lens_n200 |      0.429      0.462      0.020      0.282      0.010      0.562
+   lens_n466 |      0.435      0.455      0.020      0.273      0.010      0.573
+       logit |      0.429      0.450      0.020      0.327      0.000      0.594
+
+pass@10 by eval set (layers <= 90% depth)
+        lens |   multihop multilingu     poetry  order-ops associatio       typo
+         ref |      0.405      0.424      0.020      0.336      0.020      0.552
+    lens_n10 |      0.423      0.427      0.010      0.282      0.000      0.521
+    lens_n25 |      0.381      0.422      0.010      0.309      0.010      0.542
+    lens_n50 |      0.405      0.428      0.020      0.345      0.010      0.562
+   lens_n100 |      0.405      0.428      0.020      0.273      0.020      0.573
+   lens_n200 |      0.381      0.448      0.020      0.255      0.010      0.552
+   lens_n466 |      0.387      0.441      0.020      0.236      0.010      0.562
+       logit |      0.393      0.443      0.010      0.273      0.000      0.583
+items (skipped): multihop 84(9), multilingual 107(0), poetry 98(0), order-ops 55(0), association 99(3), typo 96(0)

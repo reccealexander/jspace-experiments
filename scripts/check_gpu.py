@@ -14,7 +14,12 @@ x = torch.randn(4096, 4096, device="cuda", dtype=torch.bfloat16)
 print("bf16 matmul ok:", (x @ x).float().norm().item() > 0)
 
 # HVP check against the analytic Hessian of f(v) = sum(sin(v)^2): diag(2 cos 2v)
-f = lambda v: (v.sin() ** 2).sum()
+
+
+def f(v):
+    return (v.sin() ** 2).sum()
+
+
 v = torch.randn(8, device="cuda", dtype=torch.float64)
 u = torch.randn_like(v)
 _, hvp = jvp(grad(f), (v,), (u,))

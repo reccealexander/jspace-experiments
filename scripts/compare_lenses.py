@@ -98,7 +98,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="Qwen/Qwen3-1.7B")
     parser.add_argument("--ref", required=True)
-    parser.add_argument("--lenses", nargs="+", required=True)
+    parser.add_argument("--lenses", nargs="*", default=[])
     parser.add_argument("--heldout_offset", type=int, default=1000)
     parser.add_argument("--heldout_n", type=int, default=30)
     parser.add_argument("--out", required=True)
@@ -111,7 +111,7 @@ def main():
     names = ["ref"] + [os.path.splitext(os.path.basename(p))[0] for p in args.lenses]
     loaded = [JacobianLens.load(p) for p in [args.ref, *args.lenses]]
     layers = loaded[0].source_layers
-    Js = {n: torch.stack([L.jacobians[l] for l in layers]).cuda() for n, L in zip(names, loaded)}
+    Js = {n: torch.stack([L.jacobians[l] for l in layers]).cuda() for n, L in zip(names, loaded, strict=True)}
     Js["logit"] = None
     others = names[1:] + ["logit"]
     results = {"names": names, "layers": layers, "n_layers": model.n_layers}
