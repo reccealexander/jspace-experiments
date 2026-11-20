@@ -67,6 +67,19 @@ def test_swap_respects_positions(setup):
     assert not torch.allclose(out[0, 2], h[0, 2])
 
 
+def test_swap_clamped_is_idempotent_and_matches_swap_on_clean(setup):
+    _, _, lv = setup
+    src, tgt = {1: lv.vectors(1, [3])[0]}, {1: lv.vectors(1, [7])[0]}
+    h = torch.randn(1, 4, 8)
+    for alpha in [1.0, 2.0]:
+        clamped = jspace.swap_clamped(src, tgt, {1: h[0]}, alpha=alpha)
+        once = clamped(1, h)
+        # on the clean residual it equals the plain swap
+        assert torch.allclose(once, jspace.swap(src, tgt, alpha=alpha)(1, h), atol=1e-5)
+        # re-applying does not move it further (the plain swap would undo/compound)
+        assert torch.allclose(clamped(1, once), once, atol=1e-5)
+
+
 def test_project_out_is_orthogonal():
     h = torch.randn(6, 8)
     dirs = torch.randn(6, 3, 8)

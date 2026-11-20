@@ -117,6 +117,16 @@ def task_band(model, lens, lv, args):
         eff_dim.append((ev.sum() ** 2 / (ev ** 2).sum()).item())
     out["eff_dim"] = eff_dim
     cka = torch.tensor([[linear_cka(X[a], X[b]) for b in layers] for a in layers])
+    out["cka_raw"] = cka.tolist()
+    # massive-activation dimensions dominate raw covariance (eff_dim ~1 in some
+    # layers), so the block split uses CKA on per-dimension standardized features
+    Z = {l: (X[l] - X[l].mean(0)) / X[l].std(0).clamp_min(1e-6) for l in layers}
+    eff_dim_std = []
+    for l in layers:
+        ev = torch.linalg.eigvalsh(torch.cov(Z[l].T))
+        eff_dim_std.append((ev.sum() ** 2 / (ev ** 2).sum()).item())
+    out["eff_dim_std"] = eff_dim_std
+    cka = torch.tensor([[linear_cka(Z[a], Z[b]) for b in layers] for a in layers])
     out["cka"] = cka.tolist()
     a, b = three_block_split(cka)
     out["cka_blocks"] = {"early": [layers[0], layers[a - 1]], "middle": [layers[a], layers[b - 1]],
@@ -124,7 +134,7 @@ def task_band(model, lens, lv, args):
     print(f"CKA blocks: {out['cka_blocks']} (depth {depth(model, layers[a]):.2f}-{depth(model, layers[b - 1]):.2f})")
     for i, l in enumerate(layers):
         print(f"L{l:>2} {100 * depth(model, l):>4.0f}% | acc@10 J {out['j_acc10'][i]:.3f} logit {out['logit_acc10'][i]:.3f} | "
-              f"kurt {out['kurt'][i]:7.1f} | adj_cos {out['adj_cos'][i]:.3f} | eff_dim {eff_dim[i]:6.1f}")
+              f"kurt {out['kurt'][i]:7.1f} | adj_cos {out['adj_cos'][i]:.3f} | eff_dim {eff_dim[i]:6.1f} (std {eff_dim_std[i]:6.1f})")
     return out
 
 
@@ -141,14 +151,33 @@ def vecs(lv, layers, token_id, kind):
     return {l: w / w.norm() for l in layers}
 
 
+_CLEAN_CACHE: dict = {}
+
+
+def clean_residuals(model, ids):
+    """Clean residuals at every layer for ``ids``, cached for the current prompt."""
+    key = tuple(ids[0].tolist())
+    if key not in _CLEAN_CACHE:
+        _CLEAN_CACHE.clear()
+        _CLEAN_CACHE[key] = jspace.residuals(model, ids, list(range(model.n_layers)))
+    return _CLEAN_CACHE[key]
+
+
 def run_swap(model, cond, ids, layers, src_id, tgt_id):
-    """``cond``: dict with ``lv`` (LensVectors), ``kind`` (jlens/logit), ``alpha`` and
-    ``skip`` (number of leading positions left unedited)."""
+    """``cond``: dict with ``lv`` (LensVectors), ``kind`` (jlens/logit), ``alpha``,
+    ``skip`` (number of leading positions left unedited), optional ``layers``, and
+    ``mode``: "clamped" (default; coordinates clamped to the swapped clean-run
+    values at every layer) or "naive" (swap recomputed from the edited residual
+    at each layer, which undoes itself at alpha=1 and compounds at alpha>1)."""
     lv = cond["lv"]
     layers = cond.get("layers", layers)
     positions = list(range(cond["skip"], ids.shape[1]))
-    edit = jspace.swap(vecs(lv, layers, src_id, cond["kind"]), vecs(lv, layers, tgt_id, cond["kind"]),
-                       alpha=cond["alpha"], positions=positions)
+    src, tgt = vecs(lv, layers, src_id, cond["kind"]), vecs(lv, layers, tgt_id, cond["kind"])
+    if cond.get("mode", "clamped") == "clamped":
+        edit = jspace.swap_clamped(src, tgt, clean_residuals(model, ids), alpha=cond["alpha"],
+                                   positions=positions)
+    else:
+        edit = jspace.swap(src, tgt, alpha=cond["alpha"], positions=positions)
     return jspace.final_logits(model, ids, {l: edit for l in layers})[-1]
 
 
@@ -235,13 +264,21 @@ def build_flexible(tok):
     return trials, skipped
 
 
+def verbal_prompt(tok, cat, chat):
+    question = f"Think of a {cat}. Answer in one word."
+    if not chat:
+        return f"Q: {question}\nA:"
+    return tok.apply_chat_template([{"role": "user", "content": question}], tokenize=False,
+                                   add_generation_prompt=True, enable_thinking=False)
+
+
 @torch.no_grad()
-def verbal_report(model, tok, conditions, layers):
+def verbal_report(model, tok, conditions, layers, chat=False):
     with open(f"{EXP_DIR}/verbal-report.json") as f:
         cands = json.load(f)["candidates"]
     records = []
     for cat, words in cands.items():
-        prompt = f"Q: Think of a {cat}. Answer in one word.\nA:"
+        prompt = verbal_prompt(tok, cat, chat)
         ids = model.encode(prompt)
         base = jspace.final_logits(model, ids)[-1]
         ans_id = int(base.argmax())
@@ -265,16 +302,21 @@ def verbal_report(model, tok, conditions, layers):
 
 
 def swap_conditions(model, lens, lv, args):
-    """Default grid: J-lens vs logit-lens directions, alpha 1/2, with the
-    configured centering and sink-position skipping."""
-    return {f"{kind}_a{a:g}": {"lv": lv, "kind": kind, "alpha": a, "skip": args.swap_skip}
+    """Default grid (CONVENTIONS.md): clamped swaps over the swap window, J-lens vs
+    logit-lens directions, alpha 1/2, position 0 left unedited."""
+    lo, hi = args.swap_window
+    layers = [l for l in lens.source_layers if lo <= depth(model, l) <= hi]
+    return {f"{kind}_a{a:g}": {"lv": lv, "kind": kind, "alpha": a, "skip": args.swap_skip,
+                               "layers": layers, "mode": "clamped"}
             for kind in ["jlens", "logit"] for a in [1.0, 2.0]}
 
 
 def task_swaps(model, tok, lens, lv, args, conditions=None):
     layers = band_layers(model, lens)
     conditions = conditions or swap_conditions(model, lens, lv, args)
-    out = {"band_layers": layers, "center": lv.center, "swap_skip": args.swap_skip}
+    out = {"band_layers": layers, "center": lv.center, "swap_skip": args.swap_skip,
+           "condition_layers": {k: c.get("layers", layers) for k, c in conditions.items()},
+           "condition_modes": {k: c.get("mode", "clamped") for k, c in conditions.items()}}
     for name, builder in [("probe_swap", build_probe_swap), ("flexible", build_flexible)]:
         trials, skipped = builder(tok)
         res = swap_trials(model, tok, conditions, layers, trials)
@@ -287,6 +329,19 @@ def task_swaps(model, tok, lens, lv, args, conditions=None):
         print(f"verbal_report: n={s['n_trials']} answers={s['answers']}")
         print("  " + " ".join(f"{k}={s[k][0]:.2f}" for k in conditions))
     return out
+
+
+def task_verbal(model, tok, lens, lv, args):
+    """Verbal report with the chat template (thinking disabled), so small models
+    answer with a word rather than continuing the raw Q/A text."""
+    conditions = swap_conditions(model, lens, lv, args)
+    layers = band_layers(model, lens)
+    res = verbal_report(model, tok, conditions, layers, chat=True)
+    s = res["summary"]
+    print(f"verbal_report (chat): n={s['n_trials']} answers={s['answers']}")
+    print("  " + " ".join(f"{k}={s[k][0]:.2f} [{s[k][1]:.2f},{s[k][2]:.2f}]" for k in conditions))
+    res["parrot_note"] = "target token == expected output here, so success includes direct writing"
+    return res
 
 
 def task_swapdiag(model, tok, lens, lv, args):
@@ -305,13 +360,15 @@ def task_swapdiag(model, tok, lens, lv, args):
 def task_windowdiag(model, tok, lens, lv, args):
     """Which depth window and alpha make swaps act through the intermediate
     rather than writing the target token straight into the output?"""
-    windows = [(0.38, 0.55), (0.38, 0.70), (0.50, 0.70), (0.38, 0.92)]
+    windows = [(0.38, 0.70), (0.38, 0.92), (0.50, 0.92)]
     conditions = {}
     for lo, hi in windows:
         layers = [l for l in lens.source_layers if lo <= depth(model, l) <= hi]
-        for a in [1.0, 2.0, 4.0]:
-            conditions[f"d{int(100 * lo)}-{int(100 * hi)}_a{a:g}"] = {
-                "lv": lv, "kind": "jlens", "alpha": a, "skip": 1, "layers": layers}
+        for a in [1.0, 2.0]:
+            conditions[f"clamp_d{int(100 * lo)}-{int(100 * hi)}_a{a:g}"] = {
+                "lv": lv, "kind": "jlens", "alpha": a, "skip": 1, "layers": layers, "mode": "clamped"}
+    conditions["clamp_logit_d38-92_a2"] = {"lv": lv, "kind": "logit", "alpha": 2.0, "skip": 1,
+                                           "layers": band_layers(model, lens), "mode": "clamped"}
     args.no_verbal = True
     return task_swaps(model, tok, lens, lv, args, conditions)
 
@@ -434,7 +491,9 @@ def main():
     parser.add_argument("--heldout_n", type=int, default=30)
     parser.add_argument("--ignition_pairs", type=int, default=16)
     parser.add_argument("--center", action="store_true", help="vocab-centered lens vectors")
-    parser.add_argument("--swap_skip", type=int, default=0, help="leading positions left unedited")
+    parser.add_argument("--swap_skip", type=int, default=1, help="leading positions left unedited")
+    parser.add_argument("--swap_window", type=float, nargs=2, default=[0.38, 0.70],
+                        help="depth range of the layers swaps are applied at")
     parser.add_argument("--no_verbal", action="store_true")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -451,6 +510,8 @@ def main():
             res = task_swaps(model, tok, lens, lv, args)
         elif task == "swapdiag":
             res = task_swapdiag(model, tok, lens, lv, args)
+        elif task == "verbal":
+            res = task_verbal(model, tok, lens, lv, args)
         elif task == "windowdiag":
             res = task_windowdiag(model, tok, lens, lv, args)
         elif task == "ignition":

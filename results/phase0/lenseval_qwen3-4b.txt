@@ -1,0 +1,24 @@
+[0s] matrix metrics done
+[2s] loaded 5 held-out texts
+[5s] readout metrics done (555 positions)
+[10s] eval multihop done
+[16s] eval multilingual done
+[22s] eval poetry done
+[25s] eval order-ops done
+[30s] eval association done
+[35s] eval typo done
+
+        lens | mean over layers 13-31 (~35-90% depth)
+             | rel_fro    cos |  top1 top10     KL
+       logit |       -      - | 0.160 0.176  5.992
+
+pass@10 by eval set (all layers)
+        lens |   multihop multilingu     poetry  order-ops associatio       typo
+         ref |      0.542      0.400      0.020      0.518      0.020      0.323
+       logit |      0.480      0.484      0.020      0.500      0.030      0.750
+
+pass@10 by eval set (layers <= 90% depth)
+        lens |   multihop multilingu     poetry  order-ops associatio       typo
+         ref |      0.440      0.369      0.020      0.391      0.020      0.312
+       logit |      0.450      0.475      0.020      0.409      0.030      0.750
+items (skipped): multihop 84(9), multilingual 107(0), poetry 98(0), order-ops 55(0), association 99(3), typo 96(0)

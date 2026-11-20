@@ -102,6 +102,30 @@ def swap(source: dict[int, torch.Tensor], target: dict[int, torch.Tensor], *,
     return edit
 
 
+def swap_clamped(source: dict[int, torch.Tensor], target: dict[int, torch.Tensor],
+                 clean: dict[int, torch.Tensor], *, alpha: float = 1.0, positions=None) -> Edit:
+    """Clamped coordinate swap, safe to apply at many consecutive layers.
+
+    With ``V = [v_s v_t]``, the two coordinates of the edited residual are set to
+    the *clean-run* coordinates swapped: ``c* = c_clean + alpha (sigma(c_clean) -
+    c_clean)``, i.e. ``h <- h + V (c* - V^+ h)``. Unlike :func:`swap`, re-applying
+    it at the next layer does not undo (alpha=1) or compound (alpha>1) the
+    previous layer's edit. ``clean[l]`` is the clean residual [seq, d] at layer l.
+    """
+
+    def edit(layer, h):
+        V = torch.stack([source[layer], target[layer]], dim=1).float()  # [d, 2]
+        V_pinv = torch.linalg.pinv(V)
+        c_clean = clean[layer].float() @ V_pinv.T  # [seq, 2]
+        c_star = c_clean + alpha * (c_clean.flip(-1) - c_clean)
+        hf = h.float()
+        delta = (c_star - hf @ V_pinv.T) @ V.T
+        m = _position_mask(h, positions)[:, None].float()
+        return (hf + m * delta).to(h.dtype)
+
+    return edit
+
+
 def project_out(h: torch.Tensor, directions: torch.Tensor) -> torch.Tensor:
     """Remove from each row of ``h`` [n, d] its projection onto the span of the
     per-row ``directions`` [n, k, d]."""
