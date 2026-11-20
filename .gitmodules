@@ -1,0 +1,3 @@
+[submodule "external/jacobian-lens"]
+	path = external/jacobian-lens
+	url = https://github.com/anthropics/jacobian-lens
