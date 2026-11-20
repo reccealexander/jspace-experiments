@@ -6,3 +6,4 @@ results/**/raw/
 lenses/
 .ipynb_checkpoints/
 .env
+*.egg-info/
