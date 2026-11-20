@@ -1,0 +1,95 @@
+
+== float32/eager  layer 14/27, pos 11 (' boot')
+      d1_reverse: 0.5377090573310852
+      d2_rev_rev: -0.055102214217185974
+     t_rev_rev_s: 0.25961272045969963
+      d1_forward: 0.5377095341682434
+       fwd_error: NotImplementedError: Trying to use forward AD with aten::silu_backward that does not support it.
+       d1_fd_0.1: 0.5412435531616211
+       d2_fd_0.1: 0.007104873657226562
+      d1_fd_0.03: 0.5380630493164062
+      d2_fd_0.03: -0.04821353488498264
+      d1_fd_0.01: 0.5377769470214844
+      d2_fd_0.01: -0.050067901611328125
+     d1_fd_0.003: 0.538031260172526
+     d2_fd_0.003: 0.07947285970052083
+     d1_fd_0.001: 0.5383491516113281
+     d2_fd_0.001: 0.7152557373046875
+    d1_fd_0.0001: 0.5340576171875
+    d2_fd_0.0001: 95.367431640625
+
+== float32/sdpa  layer 14/27, pos 11 (' boot')
+      d1_reverse: 0.5377092361450195
+   rev_rev_error: RuntimeError: derivative for aten::_scaled_dot_product_efficient_attention_backward is not implemented
+       fwd_error: NotImplementedError: Trying to use forward AD with _scaled_dot_product_efficient_attention that does not support it because it has not been implemented yet.
+Please file an issue to PyTorch at https://github.com/pytorch/pytorch/issues/new?template=feature-request.yml so that we can prioritize its imp
+       d1_fd_0.1: 0.5412387847900391
+       d2_fd_0.1: 0.007247924804687499
+      d1_fd_0.03: 0.5380153656005859
+      d2_fd_0.03: -0.04821353488498264
+      d1_fd_0.01: 0.5376815795898438
+      d2_fd_0.01: -0.057220458984375
+     d1_fd_0.003: 0.5377133687337239
+     d2_fd_0.003: -0.10596381293402778
+     d1_fd_0.001: 0.5373954772949219
+     d2_fd_0.001: 0.2384185791015625
+    d1_fd_0.0001: 0.5435943603515625
+    d2_fd_0.0001: -23.84185791015625
+
+== float32/sdpa-math  layer 14/27, pos 11 (' boot')
+      d1_reverse: 0.537708044052124
+      d2_rev_rev: -0.05510161817073822
+     t_rev_rev_s: 0.17896859534084797
+      d1_forward: 0.537708044052124
+       fwd_error: NotImplementedError: Trying to use forward AD with aten::silu_backward that does not support it.
+       d1_fd_0.1: 0.5412387847900391
+       d2_fd_0.1: 0.007104873657226562
+      d1_fd_0.03: 0.5380312601725261
+      d2_fd_0.03: -0.049273173014322914
+      d1_fd_0.01: 0.5377769470214844
+      d2_fd_0.01: -0.050067901611328125
+     d1_fd_0.003: 0.5373954772949219
+     d2_fd_0.003: 0.0
+     d1_fd_0.001: 0.537872314453125
+     d2_fd_0.001: -0.2384185791015625
+    d1_fd_0.0001: 0.5340576171875
+    d2_fd_0.0001: -119.20928955078125
+
+== float64/eager  layer 14/27, pos 11 (' boot')
+      d1_reverse: 0.5377098965596095
+      d2_rev_rev: -0.055103516438482464
+     t_rev_rev_s: 0.4865892715752125
+      d1_forward: 0.5377099383397463
+       fwd_error: NotImplementedError: Trying to use forward AD with aten::silu_backward that does not support it.
+       d1_fd_0.1: 0.5412360670184402
+       d2_fd_0.1: 0.007114013902320692
+      d1_fd_0.03: 0.5380255441851389
+      d2_fd_0.03: -0.04843754613255887
+      d1_fd_0.01: 0.5377445637050116
+      d2_fd_0.01: -0.05191716471841801
+     d1_fd_0.003: 0.5375935780384348
+     d2_fd_0.003: -0.09563735216112769
+     d1_fd_0.001: 0.5374310724981513
+     d2_fd_0.001: 0.04970428513217939
+    d1_fd_0.0001: 0.533203122481396
+    d2_fd_0.0001: 7.003309265840585
+
+relative error vs float64/eager reverse-over-reverse (d2 = -0.0551035, d1 = 0.53771)
+   float32/eager   d2_rev_rev: 2.36e-05
+   float32/eager   d2_fd_0.01: 9.14e-02
+   float32/eager  d2_fd_0.001: 1.40e+01
+   float32/eager   d1_reverse: 1.56e-06
+   float32/eager   d1_forward: 6.74e-07
+    float32/sdpa   d2_fd_0.01: 3.84e-02
+    float32/sdpa  d2_fd_0.001: 5.33e+00
+    float32/sdpa   d1_reverse: 1.23e-06
+  float32/sdpa-math   d2_rev_rev: 3.44e-05
+  float32/sdpa-math   d2_fd_0.01: 9.14e-02
+  float32/sdpa-math  d2_fd_0.001: 3.33e+00
+  float32/sdpa-math   d1_reverse: 3.45e-06
+  float32/sdpa-math   d1_forward: 3.45e-06
+   float64/eager   d2_rev_rev: 0.00e+00
+   float64/eager   d2_fd_0.01: 5.78e-02
+   float64/eager  d2_fd_0.001: 1.90e+00
+   float64/eager   d1_reverse: 0.00e+00
+   float64/eager   d1_forward: 7.77e-08

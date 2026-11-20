@@ -12,11 +12,13 @@ directions scaled by the layer's residual norm at ``t``). Compares, at a=b=0:
 
 import argparse
 import time
+from contextlib import nullcontext
 
 import jlens
 import torch
 import transformers
 from torch.func import jvp
+from torch.nn.attention import SDPBackend, sdpa_kernel
 
 import jspace
 
@@ -66,7 +68,16 @@ def main():
     args = parser.parse_args()
 
     results = {}
-    for dtype, attn in [(torch.float32, "eager"), (torch.float32, "sdpa"), (torch.float64, "eager")]:
+    configs = [(torch.float32, "eager", None), (torch.float32, "sdpa", None),
+               (torch.float32, "sdpa", SDPBackend.MATH), (torch.float64, "eager", None)]
+    for dtype, attn, backend in configs:
+        with sdpa_kernel(backend) if backend is not None else nullcontext():
+            run_config(args, results, dtype, attn, backend)
+    report(results)
+
+
+def run_config(args, results, dtype, attn, backend):
+    if True:
         hf, tok, model = build(args.model, dtype, attn)
         lens = jlens.JacobianLens.load(args.lens)
         lv = jspace.LensVectors(model, lens)
@@ -78,7 +89,7 @@ def main():
         f = make_f(model, ids, layer, pos, u, v, token)
         z = torch.zeros((), device="cuda", dtype=dtype)
         one = torch.ones((), device="cuda", dtype=dtype)
-        name = f"{str(dtype).split('.')[-1]}/{attn}"
+        name = f"{str(dtype).split('.')[-1]}/{attn}" + ("-math" if backend is not None else "")
         r = {}
 
         # first order
@@ -90,10 +101,13 @@ def main():
         ga, = torch.autograd.grad(out, a, create_graph=True)
         r["d1_reverse"] = ga.item()
         # second order, reverse-over-reverse
-        gab, = torch.autograd.grad(ga, b)
-        torch.cuda.synchronize()
-        r["d2_rev_rev"] = gab.item()
-        r["t_rev_rev_s"] = time.perf_counter() - t0
+        try:
+            gab, = torch.autograd.grad(ga, b)
+            torch.cuda.synchronize()
+            r["d2_rev_rev"] = gab.item()
+            r["t_rev_rev_s"] = time.perf_counter() - t0
+        except RuntimeError as exc:
+            r["rev_rev_error"] = f"{type(exc).__name__}: {exc}"[:300]
 
         with torch.no_grad():
             try:
@@ -118,6 +132,8 @@ def main():
         del hf, model, lv
         torch.cuda.empty_cache()
 
+
+def report(results):
     ref = results["float64/eager"]
     print("\nrelative error vs float64/eager reverse-over-reverse "
           f"(d2 = {ref['d2_rev_rev']:.6g}, d1 = {ref['d1_reverse']:.6g})")

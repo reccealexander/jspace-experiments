@@ -145,6 +145,7 @@ def run_swap(model, cond, ids, layers, src_id, tgt_id):
     """``cond``: dict with ``lv`` (LensVectors), ``kind`` (jlens/logit), ``alpha`` and
     ``skip`` (number of leading positions left unedited)."""
     lv = cond["lv"]
+    layers = cond.get("layers", layers)
     positions = list(range(cond["skip"], ids.shape[1]))
     edit = jspace.swap(vecs(lv, layers, src_id, cond["kind"]), vecs(lv, layers, tgt_id, cond["kind"]),
                        alpha=cond["alpha"], positions=positions)
@@ -174,7 +175,8 @@ def swap_trials(model, tok, conditions, layers, trials):
         for key, cond in conditions.items():
             out = run_swap(model, cond, ids, layers, t["src_id"], t["tgt_id"])
             rec[key] = {"success": hit(out, swap_ids), "swap_rank": rank_of(out, swap_ids),
-                        "kept_answer": hit(out, base_ids), "top": tok.decode([int(out.argmax())])}
+                        "kept_answer": hit(out, base_ids), "top": tok.decode([int(out.argmax())]),
+                        "parrot": hit(out, jspace.token_variants(tok, t["tgt"]))}
             out_c = run_swap(model, cond, ids, layers, t["src_id"], t["ctrl_id"])
             rec[key + "_ctrl"] = {"success": hit(out_c, swap_ids), "kept_answer": hit(out_c, base_ids)}
         records.append(rec)
@@ -186,6 +188,7 @@ def swap_trials(model, tok, conditions, layers, trials):
             "ctrl_success": wilson(sum(r[key + "_ctrl"]["success"] for r in ok), len(ok)),
             "kept_answer": wilson(sum(r[key]["kept_answer"] for r in ok), len(ok)),
             "ctrl_kept_answer": wilson(sum(r[key + "_ctrl"]["kept_answer"] for r in ok), len(ok)),
+            "parrot": wilson(sum(r[key]["parrot"] for r in ok), len(ok)),
         }
     return {"summary": summary, "records": records}
 
@@ -299,12 +302,27 @@ def task_swapdiag(model, tok, lens, lv, args):
     return task_swaps(model, tok, lens, lv, args, conditions)
 
 
+def task_windowdiag(model, tok, lens, lv, args):
+    """Which depth window and alpha make swaps act through the intermediate
+    rather than writing the target token straight into the output?"""
+    windows = [(0.38, 0.55), (0.38, 0.70), (0.50, 0.70), (0.38, 0.92)]
+    conditions = {}
+    for lo, hi in windows:
+        layers = [l for l in lens.source_layers if lo <= depth(model, l) <= hi]
+        for a in [1.0, 2.0, 4.0]:
+            conditions[f"d{int(100 * lo)}-{int(100 * hi)}_a{a:g}"] = {
+                "lv": lv, "kind": "jlens", "alpha": a, "skip": 1, "layers": layers}
+    args.no_verbal = True
+    return task_swaps(model, tok, lens, lv, args, conditions)
+
+
 def print_summary(name, s, conditions):
     print(f"{name}: {s['n_base_correct']}/{s['n_trials']} baseline-correct (skipped {s.get('n_skipped_tokenization', 0)})")
     for key in conditions:
         v = s[key]
         print(f"  {key:>16}: success {v['success'][0]:.2f} [{v['success'][1]:.2f},{v['success'][2]:.2f}]"
-              f"  ctrl {v['ctrl_success'][0]:.2f} | kept-answer {v['kept_answer'][0]:.2f} (ctrl {v['ctrl_kept_answer'][0]:.2f})")
+              f"  ctrl {v['ctrl_success'][0]:.2f} | kept-answer {v['kept_answer'][0]:.2f} (ctrl {v['ctrl_kept_answer'][0]:.2f})"
+              f" | parrot {v['parrot'][0]:.2f}")
 
 
 # --------------------------------------------------------------------------- #
@@ -433,6 +451,8 @@ def main():
             res = task_swaps(model, tok, lens, lv, args)
         elif task == "swapdiag":
             res = task_swapdiag(model, tok, lens, lv, args)
+        elif task == "windowdiag":
+            res = task_windowdiag(model, tok, lens, lv, args)
         elif task == "ignition":
             res = task_ignition(model, tok, lens, lv, args)
         else:
