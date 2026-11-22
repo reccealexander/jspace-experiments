@@ -24,6 +24,9 @@ logger = logging.getLogger("fit_lens")
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="Qwen/Qwen3-1.7B")
+    parser.add_argument("--tokenizer", default=None,
+                        help="tokenizer to use (default: --model); for Qwen3 -Base models use the post-trained "
+                             "tokenizer, which registers the <think>/<tool_response> added tokens")
     parser.add_argument("--n_prompts", type=int, default=100)
     parser.add_argument("--snapshots", type=int, nargs="+", default=[10, 25, 50, 100])
     parser.add_argument("--out_dir", required=True)
@@ -46,7 +49,7 @@ def main():
     hf = transformers.AutoModelForCausalLM.from_pretrained(
         args.model, dtype=torch.bfloat16
     ).cuda()
-    tok = transformers.AutoTokenizer.from_pretrained(args.model)
+    tok = transformers.AutoTokenizer.from_pretrained(args.tokenizer or args.model)
     model = jlens.from_hf(hf, tok, compile=args.compile)
     source_layers = list(range(model.n_layers - 1))
 

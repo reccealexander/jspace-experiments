@@ -70,6 +70,27 @@ def single_token_ids(tok, forms):
     return sorted(ids)
 
 
+def load_gloss_index(path):
+    """Inverted gloss index: lower-case English term -> token ids whose gloss is
+    that term (or lists it among comma/slash-separated alternatives)."""
+    with open(path) as f:
+        gloss = json.load(f)
+    index: dict[str, set[int]] = {}
+    for tid, g in gloss.items():
+        for term in re.split(r"[,/;]", g):
+            term = term.strip()
+            if term and term != "?":
+                index.setdefault(term, set()).add(int(tid))
+    return index
+
+
+def gloss_ids(index, forms):
+    ids = set()
+    for form in forms:
+        ids |= index.get(form.lower(), set())
+    return ids
+
+
 def readout_position(eval_set, input_ids, tok):
     if eval_set == "poetry":
         for pos in range(input_ids.shape[1] - 1, -1, -1):
@@ -102,6 +123,8 @@ def main():
     parser.add_argument("--heldout_offset", type=int, default=1000)
     parser.add_argument("--heldout_n", type=int, default=30)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--gloss", default=None,
+                        help="results/gloss/qwen3_gloss.json: also count non-English tokens whose gloss matches")
     args = parser.parse_args()
 
     hf = transformers.AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).cuda()
@@ -114,7 +137,8 @@ def main():
     Js = {n: torch.stack([L.jacobians[l] for l in layers]).cuda() for n, L in zip(names, loaded, strict=True)}
     Js["logit"] = None
     others = names[1:] + ["logit"]
-    results = {"names": names, "layers": layers, "n_layers": model.n_layers}
+    results = {"names": names, "layers": layers, "n_layers": model.n_layers, "gloss": args.gloss}
+    gindex = load_gloss_index(args.gloss) if args.gloss else None
     timer = time.perf_counter()
 
     # 1. matrix-level agreement
@@ -171,7 +195,13 @@ def main():
         hits_band = {n: {k: 0.0 for k in KS} for n in names + ["logit"]}
         n_items, n_skipped = 0, 0
         for item in items:
-            targets = [single_token_ids(tok, synonyms(w, eval_set)) for w in item["intermediates"]]
+            targets = []
+            for w in item["intermediates"]:
+                forms = synonyms(w, eval_set)
+                ids = set(single_token_ids(tok, forms))
+                if gindex is not None:
+                    ids |= gloss_ids(gindex, forms)
+                targets.append(sorted(ids))
             targets = [t for t in targets if t]
             if not targets:
                 n_skipped += 1

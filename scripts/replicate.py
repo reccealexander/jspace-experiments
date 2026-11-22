@@ -171,7 +171,10 @@ def run_swap(model, cond, ids, layers, src_id, tgt_id):
     at each layer, which undoes itself at alpha=1 and compounds at alpha>1)."""
     lv = cond["lv"]
     layers = cond.get("layers", layers)
-    positions = list(range(cond["skip"], ids.shape[1]))
+    if cond.get("positions") == "final":
+        positions = [ids.shape[1] - 1]
+    else:
+        positions = list(range(cond["skip"], ids.shape[1]))
     src, tgt = vecs(lv, layers, src_id, cond["kind"]), vecs(lv, layers, tgt_id, cond["kind"])
     if cond.get("mode", "clamped") == "clamped":
         edit = jspace.swap_clamped(src, tgt, clean_residuals(model, ids), alpha=cond["alpha"],
@@ -344,6 +347,62 @@ def task_verbal(model, tok, lens, lv, args):
     return res
 
 
+def single_word_token(tok, word):
+    """Token id if ``word`` (no leading space, as at the start of a chat reply) is
+    one token, else None."""
+    enc = tok.encode(word, add_special_tokens=False)
+    return enc[0] if len(enc) == 1 else None
+
+
+@torch.no_grad()
+def task_verbal2(model, tok, lens, lv, args):
+    """Redesigned verbal report. Only categories whose greedy answer is a complete
+    single-token word, and only single-token candidates; swaps at all prompt
+    positions or only at the final (answer) position; success = candidate at rank 1
+    or within top 5."""
+    with open(f"{EXP_DIR}/verbal-report.json") as f:
+        cands = json.load(f)["candidates"]
+    lo, hi = args.swap_window
+    window = [l for l in lens.source_layers if lo <= depth(model, l) <= hi]
+    conditions = {f"{kind}_{where}_a{a:g}": {"lv": lv, "kind": kind, "alpha": a, "skip": args.swap_skip,
+                                             "layers": window, "mode": "clamped", "positions": where}
+                  for kind in ["jlens", "logit"] for where in ["all", "final"] for a in [1.0, 2.0]}
+    records, skipped = [], {}
+    for cat, words in cands.items():
+        ids = model.encode(verbal_prompt(tok, cat, chat=True))
+        gen = model._hf_model.generate(ids, max_new_tokens=3, do_sample=False)[0, ids.shape[1]:]
+        ans_id, nxt = int(gen[0]), tok.decode(gen[1:2])
+        ans = tok.decode([ans_id]).strip()
+        if not ans.isalpha() or (nxt[:1].isalnum()):
+            skipped[cat] = tok.decode(gen)
+            continue
+        base = jspace.final_logits(model, ids)[-1]
+        for w in words:
+            tgt = single_word_token(tok, w)
+            if tgt is None or w.lower() == ans.lower():
+                continue
+            rec = {"category": cat, "answer": ans, "candidate": w, "base_rank": rank_of(base, [tgt])}
+            for key, cond in conditions.items():
+                out = run_swap(model, cond, ids, layers=window, src_id=ans_id, tgt_id=tgt)
+                r = rank_of(out, [tgt])
+                rec[key] = {"rank": r, "top1": int(r == 1), "top5": int(r <= 5),
+                            "kept": int(int(out.argmax()) == ans_id)}
+            records.append(rec)
+    summary = {"n_trials": len(records), "n_categories": len({r["category"] for r in records}),
+               "answers": {r["category"]: r["answer"] for r in records}, "skipped_categories": skipped,
+               "base_top5": wilson(sum(r["base_rank"] <= 5 for r in records), len(records))}
+    for key in conditions:
+        summary[key] = {m: wilson(sum(r[key][m] for r in records), len(records)) for m in ["top1", "top5", "kept"]}
+    print(f"verbal2: {summary['n_trials']} trials over {summary['n_categories']} categories; "
+          f"answers {summary['answers']}; skipped {list(skipped)}")
+    print(f"  base top5 {summary['base_top5'][0]:.2f}")
+    for key in conditions:
+        v = summary[key]
+        print(f"  {key:>20}: top1 {v['top1'][0]:.2f}  top5 {v['top5'][0]:.2f} [{v['top5'][1]:.2f},{v['top5'][2]:.2f}]"
+              f"  kept {v['kept'][0]:.2f}")
+    return {"summary": summary, "records": records}
+
+
 def task_swapdiag(model, tok, lens, lv, args):
     """Which swap convention works: raw vs vocab-centered lens vectors, editing
     every position vs skipping the attention-sink position 0. J-lens only."""
@@ -510,6 +569,8 @@ def main():
             res = task_swaps(model, tok, lens, lv, args)
         elif task == "swapdiag":
             res = task_swapdiag(model, tok, lens, lv, args)
+        elif task == "verbal2":
+            res = task_verbal2(model, tok, lens, lv, args)
         elif task == "verbal":
             res = task_verbal(model, tok, lens, lv, args)
         elif task == "windowdiag":
