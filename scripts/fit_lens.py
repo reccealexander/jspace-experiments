@@ -34,6 +34,9 @@ def main():
     parser.add_argument("--max_seq_len", type=int, default=128)
     parser.add_argument("--max_chars", type=int, default=2000)
     parser.add_argument("--compile", action="store_true")
+    parser.add_argument("--resume_from", default=None,
+                        help="snapshot lens_n<K>.pt in --out_dir: continue from prompt K+1 with the same "
+                             "prompts.json (snapshot J is stored in fp16, ~5e-4 relative precision)")
     args = parser.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)
@@ -53,16 +56,31 @@ def main():
     model = jlens.from_hf(hf, tok, compile=args.compile)
     source_layers = list(range(model.n_layers - 1))
 
-    prompts = [p[: args.max_chars] for p in load_wikitext_prompts(args.n_prompts)]
-    with open(os.path.join(args.out_dir, "prompts.json"), "w") as f:
-        json.dump(prompts, f)
+    prompts_path = os.path.join(args.out_dir, "prompts.json")
+    if args.resume_from:
+        with open(prompts_path) as f:
+            prompts = json.load(f)
+    else:
+        prompts = [p[: args.max_chars] for p in load_wikitext_prompts(args.n_prompts)]
+        with open(prompts_path, "w") as f:
+            json.dump(prompts, f)
 
     snapshots = sorted(s for s in set(args.snapshots) | {args.n_prompts} if s <= args.n_prompts)
     jacobian_sum = {l: torch.zeros(model.d_model, model.d_model) for l in source_layers}
     timings = []
     n_done = 0
+    start_idx = 0
+    if args.resume_from:
+        snap = JacobianLens.load(args.resume_from)
+        n_done = start_idx = snap.n_prompts
+        jacobian_sum = {l: snap.jacobians[l].float() * n_done for l in source_layers}
+        with open(os.path.join(args.out_dir, "timings.json")) as f:
+            timings = [t for t in json.load(f) if t["n_done"] <= n_done]
+        logger.info("resuming from %s at %d prompts", args.resume_from, n_done)
     sqrt_d = math.sqrt(model.d_model)
     for prompt_idx, prompt in enumerate(prompts):
+        if prompt_idx < start_idx:
+            continue
         torch.cuda.synchronize()
         start = time.perf_counter()
         try:
