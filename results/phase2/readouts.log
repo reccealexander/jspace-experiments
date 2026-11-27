@@ -1,0 +1,28 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 23 files:   0%|          | 0/23 [00:00<?, ?it/s]Fetching 23 files: 100%|██████████| 23/23 [00:00<00:00, 2285.56it/s]
+  readouts: qwen3-32b done
+Fetching 14 files:   0%|          | 0/14 [00:00<?, ?it/s]Fetching 14 files: 100%|██████████| 14/14 [00:00<00:00, 258.93it/s]
+  readouts: qwen3-14b done
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 835.19it/s]
+  readouts: qwen3-8b done
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 380.10it/s]
+  readouts: qwen3-4b done
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 771.11it/s]
+  readouts: qwen3-4b-base done
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 554.17it/s]
+  readouts: qwen3-1.7b done
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 698.88it/s]
+  readouts: qwen3-1.7b-base done
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1347.21it/s]
+  readouts: qwen3-0.6b done
+[readouts done in 141s]
+                         model | top-10 overlap with teacher [95% CI over prompts]
+                     qwen3-14b | band +0.203 [+0.195, +0.212] | late +0.451 [+0.433, +0.469] | output +0.613 [+0.598, +0.627]
+                      qwen3-8b | band +0.136 [+0.129, +0.145] | late +0.411 [+0.397, +0.426] | output +0.580 [+0.566, +0.594]
+                      qwen3-4b | band +0.123 [+0.117, +0.130] | late +0.364 [+0.345, +0.381] | output +0.554 [+0.541, +0.566]
+                 qwen3-4b-base | band +0.112 [+0.107, +0.118] | late +0.356 [+0.342, +0.369] | output +0.575 [+0.563, +0.588]
+                    qwen3-1.7b | band +0.113 [+0.105, +0.123] | late +0.295 [+0.280, +0.309] | output +0.514 [+0.500, +0.527]
+               qwen3-1.7b-base | band +0.102 [+0.095, +0.111] | late +0.309 [+0.296, +0.322] | output +0.542 [+0.526, +0.557]
+                    qwen3-0.6b | band +0.078 [+0.072, +0.084] | late +0.213 [+0.200, +0.226] | output +0.448 [+0.434, +0.461]
+  delta:qwen3-4b-qwen3-4b-base | band +0.011 [+0.008, +0.014] | late +0.008 [-0.001, +0.017] | output -0.021 [-0.028, -0.014]
+delta:qwen3-1.7b-qwen3-1.7b-base | band +0.011 [+0.008, +0.014] | late -0.015 [-0.021, -0.008] | output -0.028 [-0.036, -0.020]

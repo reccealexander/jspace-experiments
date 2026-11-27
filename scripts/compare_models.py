@@ -30,7 +30,6 @@ import torch
 import transformers
 from huggingface_hub import snapshot_download
 from jlens.examples import load_wikitext_prompts
-from jlens.hooks import ActivationRecorder
 from jlens.vis import _meaningful_token_mask
 from safetensors import safe_open
 
@@ -157,58 +156,99 @@ def wait_for_memory(gb, max_hours=12):
 
 @torch.no_grad()
 def readouts(sp, prompts, tok, out_dir):
+    """J-lens top-50 at the DEPTHS grid and the output top-50, at every position >= 4.
+    The model is run layer by layer (scripts/streamed.py), so even Qwen3-32B needs
+    only one layer plus hidden states in memory."""
+    from streamed import streamed_forward
+
     path = os.path.join(out_dir, f"readouts_{sp['name']}.pt")
     if os.path.exists(path):
         return torch.load(path)
-    wait_for_memory(sp["mem_gb"])
-    hf = transformers.AutoModelForCausalLM.from_pretrained(sp["hf"], dtype=torch.bfloat16, device_map="cuda")
-    model = jlens.from_hf(hf, tok)
     lens = jlens.JacobianLens.load(sp["lens"])
-    last = model.n_layers - 1
+    last = transformers.AutoConfig.from_pretrained(sp["hf"]).num_hidden_layers - 1
     layers = sorted({min(lens.source_layers, key=lambda l, d=d: abs(l / last - d)) for d in DEPTHS})
-    J = {l: lens.jacobians[l].cuda().float() for l in layers}
-    final = model.n_layers - 1
-    top = {l: [] for l in layers + ["output"]}
-    for p in prompts:
-        ids = model.encode(p, max_length=96)
-        with ActivationRecorder(model.layers, at=[*layers, final]) as rec:
-            model.forward(ids)
-        for l in layers:
-            h = rec.activations[l][0, 4:].float()
-            top[l].append(model.unembed(h @ J[l].T).float().topk(TOPK).indices.int().cpu())
-        top["output"].append(model.unembed(rec.activations[final][0, 4:]).float().topk(TOPK).indices.int().cpu())
-    res = {"layers": layers, "depth": {l: l / (model.n_layers - 1) for l in layers},
-           "top": {k: torch.cat(v) for k, v in top.items()}}
+    ids = [tok(p, return_tensors="pt", truncation=True, max_length=96).input_ids[0] for p in prompts]
+    saved = {}
+
+    def keep(i, hs):
+        if i in layers or i == last:
+            saved[i] = [h[0, 4:].clone() for h in hs]
+
+    g, W, config = streamed_forward(sp["hf"], ids, keep)
+    eps = config.rms_norm_eps
+
+    def unembed(x):  # matches Qwen3RMSNorm + lm_head in bf16
+        x = x.float()
+        x = (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + eps)).to(W.dtype)
+        return ((x * g) @ W.T).float()
+
+    top = {}
+    for l in layers:
+        J = lens.jacobians[l].cuda().float()
+        top[l] = torch.cat([unembed(h.float() @ J.T).topk(TOPK).indices.int().cpu() for h in saved[l]])
+    top["output"] = torch.cat([unembed(h).topk(TOPK).indices.int().cpu() for h in saved[last]])
+    prompt_index = torch.cat([torch.full((h.shape[0],), j) for j, h in enumerate(saved[last])])
+    res = {"layers": layers, "depth": {l: l / last for l in layers}, "top": top, "prompt_index": prompt_index}
     torch.save(res, path)
-    del hf, model, J
     torch.cuda.empty_cache()
     print(f"  readouts: {sp['name']} done", flush=True)
     return res
 
 
+def overlap_per_pos(a, b, k=10):
+    return (a[:, :k, None] == b[:, None, :k]).any(-1).float().mean(-1)
+
+
 def overlap(a, b, k=10):
-    return (a[:, :k, None] == b[:, None, :k]).any(-1).float().mean().item()
+    return overlap_per_pos(a, b, k).mean().item()
 
 
-def compare_readouts(all_r, teacher):
+def per_prompt(values, prompt_index, n_prompts):
+    sums = torch.zeros(n_prompts).index_add_(0, prompt_index, values)
+    counts = torch.zeros(n_prompts).index_add_(0, prompt_index, torch.ones_like(values))
+    return sums / counts
+
+
+def boot(per_prompt_vals, B=2000, seed=0):
+    g = torch.Generator().manual_seed(seed)
+    n = len(per_prompt_vals)
+    idx = torch.randint(0, n, (B, n), generator=g)
+    means = per_prompt_vals[idx].mean(1).sort().values
+    return {"point": per_prompt_vals.mean().item(), "lo": means[int(0.025 * B)].item(),
+            "hi": means[int(0.975 * B) - 1].item()}
+
+
+def compare_readouts(all_r, teacher, specs):
+    """Point estimates by depth, plus band / late / output summaries with
+    95% bootstrap CIs over prompts, and paired Base -> distilled differences."""
     t = all_r[teacher]
-    out = {}
+    n_prompts = int(t["prompt_index"].max()) + 1
+    out, per = {}, {}
     for name, r in all_r.items():
         if name == teacher:
             continue
-        rows = []
+        rows, band, late = [], [], []
         for l in r["layers"]:
             d = r["depth"][l]
             tl = min(t["layers"], key=lambda x: abs(t["depth"][x] - d))
             best = max(t["layers"], key=lambda x: overlap(r["top"][l], t["top"][x]))
+            ov = overlap_per_pos(r["top"][l], t["top"][tl])
+            (band if 0.38 <= d <= 0.92 else late if d > 0.92 else []).append(ov)
             rows.append({"layer": l, "depth": d, "teacher_layer": tl,
                          "top1": (r["top"][l][:, 0] == t["top"][tl][:, 0]).float().mean().item(),
-                         "top10_overlap": overlap(r["top"][l], t["top"][tl]),
+                         "top10_overlap": ov.mean().item(),
                          "best_teacher_depth": t["depth"][best],
                          "best_top10_overlap": overlap(r["top"][l], t["top"][best])})
-        out[name] = {"by_depth": rows,
-                     "output_top1": (r["top"]["output"][:, 0] == t["top"]["output"][:, 0]).float().mean().item(),
-                     "output_top10_overlap": overlap(r["top"]["output"], t["top"]["output"])}
+        pi = r["prompt_index"]
+        per[name] = {"band": per_prompt(torch.stack(band).mean(0), pi, n_prompts),
+                     "late": per_prompt(torch.stack(late).mean(0), pi, n_prompts),
+                     "output": per_prompt(overlap_per_pos(r["top"]["output"], t["top"]["output"]), pi, n_prompts)}
+        out[name] = {"by_depth": rows, **{k: boot(v) for k, v in per[name].items()},
+                     "output_top1": (r["top"]["output"][:, 0] == t["top"]["output"][:, 0]).float().mean().item()}
+    for sp in specs:
+        if sp.get("distilled") and sp["name"] in per and sp["distilled"] in per:
+            b, d = sp["name"], sp["distilled"]
+            out[f"delta:{d}-{b}"] = {k: boot(per[d][k] - per[b][k]) for k in ["band", "late", "output"]}
     return out
 
 
@@ -222,37 +262,36 @@ def main():
     parser.add_argument("--n_eval", type=int, default=40)
     parser.add_argument("--n_wiki", type=int, default=20)
     parser.add_argument("--skip_readouts", action="store_true")
+    parser.add_argument("--skip_geometry", action="store_true")
     args = parser.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
     with open(args.specs) as f:
         specs = json.load(f)
     tok = transformers.AutoTokenizer.from_pretrained(args.tokenizer)
-    S = token_set(tok, args.n_tokens)
     start = time.perf_counter()
-    geo = geometry(specs, S, "cuda")
-    with open(os.path.join(args.out_dir, "geometry.json"), "w") as f:
-        json.dump(geo, f)
-    print(f"[geometry done in {time.perf_counter() - start:.0f}s]", flush=True)
-    teacher = geo["teacher"]
-    for name, v in geo["vs_teacher"].items():
-        m = v["matched_depth_cka"]
-        print(f"  {name:>14} vs {teacher}: logit-lens CKA {v['logit_cka']:.3f} | J-lens CKA at matched depth: "
-              + " ".join(f"{x:.2f}" for x in m[:: max(1, len(m) // 8)]))
-    for name, v in geo["base_vs_distilled"].items():
-        print(f"  {name:>14} base vs distilled: logit CKA {v['logit_cka']:.3f} | J-lens CKA "
-              + " ".join(f"{x:.2f}" for x in v["cka"][:: max(1, len(v["cka"]) // 8)]))
+    if args.skip_geometry:
+        teacher = next(sp["name"] for sp in specs if sp["role"] == "teacher")
+    else:
+        S = token_set(tok, args.n_tokens)
+        geo = geometry(specs, S, "cuda")
+        with open(os.path.join(args.out_dir, "geometry.json"), "w") as f:
+            json.dump(geo, f)
+        print(f"[geometry done in {time.perf_counter() - start:.0f}s]", flush=True)
+        teacher = geo["teacher"]
     if args.skip_readouts:
         return
     prompts = prompts_for_readouts(args.n_eval, args.n_wiki)
     order = sorted(specs, key=lambda sp: sp["role"] != "teacher")
     all_r = {sp["name"]: readouts(sp, prompts, tok, args.out_dir) for sp in order}
-    cmp = compare_readouts(all_r, teacher)
+    cmp = compare_readouts(all_r, teacher, specs)
     with open(os.path.join(args.out_dir, "readouts.json"), "w") as f:
         json.dump(cmp, f)
     print(f"[readouts done in {time.perf_counter() - start:.0f}s]")
+    print(f"{'model':>30} | top-10 overlap with teacher [95% CI over prompts]")
     for name, v in cmp.items():
-        print(f"  {name:>14}: output top-1 {v['output_top1']:.2f} top-10 overlap {v['output_top10_overlap']:.2f} | "
-              "J-lens top-10 overlap by depth: " + " ".join(f"{r['depth']:.1f}:{r['top10_overlap']:.2f}" for r in v["by_depth"]))
+        cells = " | ".join(f"{k} {v[k]['point']:+.3f} [{v[k]['lo']:+.3f}, {v[k]['hi']:+.3f}]"
+                           for k in ["band", "late", "output"])
+        print(f"{name:>30} | {cells}")
 
 
 if __name__ == "__main__":

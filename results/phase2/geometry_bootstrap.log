@@ -1,0 +1,82 @@
+== token set main (2000 tokens)
+Fetching 23 files:   0%|          | 0/23 [00:00<?, ?it/s]Fetching 23 files: 100%|██████████| 23/23 [00:00<00:00, 1670.92it/s]
+  grams: qwen3-32b
+Fetching 14 files:   0%|          | 0/14 [00:00<?, ?it/s]Fetching 14 files: 100%|██████████| 14/14 [00:00<00:00, 1414.03it/s]
+  grams: qwen3-14b
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2348.55it/s]
+  grams: qwen3-8b
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 1403.30it/s]
+  grams: qwen3-4b
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2192.27it/s]
+  grams: qwen3-4b-base
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 1754.66it/s]
+  grams: qwen3-1.7b
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1122.32it/s]
+  grams: qwen3-1.7b-base
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1408.98it/s]
+  grams: qwen3-0.6b
+  bootstrap 50/500
+  bootstrap 100/500
+  bootstrap 150/500
+  bootstrap 200/500
+  bootstrap 250/500
+  bootstrap 300/500
+  bootstrap 350/500
+  bootstrap 400/500
+  bootstrap 450/500
+  bootstrap 500/500
+== token set disjoint_random (2000 tokens)
+Fetching 23 files:   0%|          | 0/23 [00:00<?, ?it/s]Fetching 23 files: 100%|██████████| 23/23 [00:00<00:00, 1965.83it/s]
+  grams: qwen3-32b
+Fetching 14 files:   0%|          | 0/14 [00:00<?, ?it/s]Fetching 14 files: 100%|██████████| 14/14 [00:00<00:00, 2197.29it/s]
+  grams: qwen3-14b
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2154.84it/s]
+  grams: qwen3-8b
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2134.14it/s]
+  grams: qwen3-4b
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 1974.00it/s]
+  grams: qwen3-4b-base
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 1893.59it/s]
+  grams: qwen3-1.7b
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1427.44it/s]
+  grams: qwen3-1.7b-base
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1962.25it/s]
+  grams: qwen3-0.6b
+
+                          quantity |    CKA [95% CI]        | other token set
+                   qwen3-14b|early |  0.867 [0.861, 0.872] | 0.831
+                    qwen3-14b|band |  0.873 [0.869, 0.877] | 0.845
+                    qwen3-14b|late |  0.919 [0.916, 0.922] | 0.899
+                   qwen3-14b|logit |  0.934 [0.932, 0.936] | 0.915
+                    qwen3-8b|early |  0.691 [0.678, 0.705] | 0.633
+                     qwen3-8b|band |  0.761 [0.752, 0.770] | 0.707
+                     qwen3-8b|late |  0.885 [0.882, 0.888] | 0.848
+                    qwen3-8b|logit |  0.867 [0.864, 0.871] | 0.809
+                    qwen3-4b|early |  0.692 [0.679, 0.705] | 0.594
+                     qwen3-4b|band |  0.735 [0.726, 0.744] | 0.662
+                     qwen3-4b|late |  0.851 [0.848, 0.854] | 0.800
+                    qwen3-4b|logit |  0.839 [0.835, 0.843] | 0.762
+               qwen3-4b-base|early |  0.679 [0.665, 0.693] | 0.628
+                qwen3-4b-base|band |  0.736 [0.725, 0.746] | 0.684
+                qwen3-4b-base|late |  0.833 [0.829, 0.837] | 0.773
+               qwen3-4b-base|logit |  0.830 [0.826, 0.834] | 0.755
+                  qwen3-1.7b|early |  0.600 [0.587, 0.613] | 0.511
+                   qwen3-1.7b|band |  0.681 [0.671, 0.691] | 0.603
+                   qwen3-1.7b|late |  0.820 [0.816, 0.825] | 0.762
+                  qwen3-1.7b|logit |  0.772 [0.767, 0.777] | 0.683
+             qwen3-1.7b-base|early |  0.629 [0.614, 0.644] | 0.576
+              qwen3-1.7b-base|band |  0.677 [0.664, 0.689] | 0.615
+              qwen3-1.7b-base|late |  0.767 [0.762, 0.773] | 0.695
+             qwen3-1.7b-base|logit |  0.743 [0.737, 0.748] | 0.652
+                  qwen3-0.6b|early |  0.515 [0.503, 0.526] | 0.386
+                   qwen3-0.6b|band |  0.569 [0.561, 0.578] | 0.482
+                   qwen3-0.6b|late |  0.760 [0.756, 0.765] | 0.691
+                  qwen3-0.6b|logit |  0.710 [0.703, 0.716] | 0.594
+delta:qwen3-4b-qwen3-4b-base|early |  0.012 [0.003, 0.022] | -0.033
+ delta:qwen3-4b-qwen3-4b-base|band | -0.000 [-0.007, 0.007] | -0.023
+ delta:qwen3-4b-qwen3-4b-base|late |  0.018 [0.015, 0.020] | 0.027
+delta:qwen3-4b-qwen3-4b-base|logit |  0.009 [0.008, 0.009] | 0.007
+delta:qwen3-1.7b-qwen3-1.7b-base|early | -0.029 [-0.039, -0.019] | -0.065
+delta:qwen3-1.7b-qwen3-1.7b-base|band |  0.004 [-0.003, 0.011] | -0.012
+delta:qwen3-1.7b-qwen3-1.7b-base|late |  0.053 [0.050, 0.056] | 0.066
+delta:qwen3-1.7b-qwen3-1.7b-base|logit |  0.029 [0.028, 0.030] | 0.031

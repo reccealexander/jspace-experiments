@@ -1,0 +1,68 @@
+[
+ {
+  "name": "qwen3-32b",
+  "hf": "Qwen/Qwen3-32B",
+  "lens": "lenses/neuronpedia/qwen3-32b/jlens/Salesforce-wikitext/Qwen3-32B_jacobian_lens.pt",
+  "role": "teacher",
+  "mem_gb": 72
+ },
+ {
+  "name": "qwen3-14b",
+  "hf": "Qwen/Qwen3-14B",
+  "lens": "lenses/neuronpedia/qwen3-14b/jlens/Salesforce-wikitext/Qwen3-14B_jacobian_lens.pt",
+  "role": "student",
+  "mem_gb": 34
+ },
+ {
+  "name": "qwen3-8b",
+  "hf": "Qwen/Qwen3-8B",
+  "lens": "lenses/neuronpedia/qwen3-8b/jlens/Salesforce-wikitext/Qwen3-8B_jacobian_lens.pt",
+  "role": "student",
+  "mem_gb": 22
+ },
+ {
+  "name": "qwen3-4b",
+  "hf": "Qwen/Qwen3-4B",
+  "lens": "lenses/neuronpedia/qwen3-4b/jlens/Salesforce-wikitext/Qwen3-4B_jacobian_lens.pt",
+  "role": "student",
+  "mem_gb": 14
+ },
+ {
+  "name": "qwen3-4b-base",
+  "hf": "Qwen/Qwen3-4B-Base",
+  "lens": "lenses/ours/qwen3-4b-base/lens_n466.pt",
+  "role": "base",
+  "distilled": "qwen3-4b",
+  "mem_gb": 14
+ },
+ {
+  "name": "qwen3-1.7b",
+  "hf": "Qwen/Qwen3-1.7B",
+  "lens": "lenses/neuronpedia/qwen3-1.7b/jlens/Salesforce-wikitext/Qwen3-1.7B_jacobian_lens.pt",
+  "role": "student",
+  "mem_gb": 8
+ },
+ {
+  "name": "qwen3-1.7b-base",
+  "hf": "Qwen/Qwen3-1.7B-Base",
+  "lens": "lenses/ours/qwen3-1.7b-base/lens_n466.pt",
+  "role": "base",
+  "distilled": "qwen3-1.7b",
+  "mem_gb": 8
+ },
+ {
+  "name": "qwen3-0.6b",
+  "hf": "Qwen/Qwen3-0.6B",
+  "lens": "lenses/ours/qwen3-0.6b/lens_n466.pt",
+  "role": "student",
+  "mem_gb": 4
+ },
+ {
+  "name": "qwen3-8b-base",
+  "hf": "Qwen/Qwen3-8B-Base",
+  "lens": "lenses/ours/qwen3-8b-base/lens_n466.pt",
+  "role": "base",
+  "distilled": "qwen3-8b",
+  "mem_gb": 22
+ }
+]
