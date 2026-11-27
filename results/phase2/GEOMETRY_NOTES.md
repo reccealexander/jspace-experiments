@@ -54,3 +54,58 @@ Base vs its own distilled release (CKA): 4B: logit 0.992, early 0.770, band
   chat formatting.
 - Which teacher (32B or 235B) was used for each student is not stated.
 - One token set.
+
+---
+
+## Update 2026-11-27: confidence intervals and readouts
+
+`geometry_bootstrap.json`: 95% intervals from 500 half-samples of the 2,000 tokens,
+paired across models, plus a disjoint set of 2,000 random word tokens.
+`readouts.json`: J-lens top-10 overlap with the teacher's readout at matched depth,
+on 60 raw-text prompts (40 multihop eval prompts plus 20 WikiText snippets), with
+95% intervals from resampling prompts. Qwen3-32B is run layer by layer
+(`scripts/streamed.py`).
+
+### Base → distilled change in CKA with the teacher (point [95% CI] | disjoint token set)
+
+| | early | band (38-92%) | late (>92%) | logit lens |
+|---|---|---|---|---|
+| 4B | +0.012 [0.003, 0.022] \| −0.033 | −0.000 [−0.007, 0.007] \| −0.023 | **+0.018 [0.015, 0.020] \| +0.027** | **+0.009 [0.008, 0.009] \| +0.007** |
+| 1.7B | −0.029 [−0.039, −0.019] \| −0.065 | +0.004 [−0.003, 0.011] \| −0.012 | **+0.053 [0.050, 0.056] \| +0.066** | **+0.029 [0.028, 0.030] \| +0.031** |
+
+**Geometry result (robust on both token sets):** distillation moves the *late*
+J-lens geometry and the unembedding toward the teacher. The workspace band
+does not move toward the teacher; if anything it moves slightly away on the
+disjoint token set. The early layers are inconsistent between the two token
+sets. Absolute CKA values depend strongly on the token set (0.05-0.12 lower on
+the random set), so only the signs of the differences should be read.
+
+### Readout agreement with the teacher (top-10 overlap, 95% CI over prompts)
+
+| | band | late | output |
+|---|---|---|---|
+| 14B | 0.203 [0.195, 0.212] | 0.451 | 0.613 |
+| 8B | 0.136 [0.129, 0.145] | 0.411 | 0.580 |
+| 4B | 0.123 [0.117, 0.130] | 0.364 | 0.554 |
+| 4B-Base | 0.112 [0.107, 0.118] | 0.356 | 0.575 |
+| 1.7B | 0.113 [0.105, 0.123] | 0.295 | 0.514 |
+| 1.7B-Base | 0.102 [0.095, 0.111] | 0.309 | 0.542 |
+| 0.6B | 0.078 [0.072, 0.084] | 0.213 | 0.448 |
+| **Δ 4B (distilled − Base)** | **+0.011 [0.008, 0.014]** | +0.008 [−0.001, 0.017] | **−0.021 [−0.028, −0.014]** |
+| **Δ 1.7B (distilled − Base)** | **+0.011 [0.008, 0.014]** | −0.015 [−0.021, −0.008] | **−0.028 [−0.036, −0.020]** |
+
+- Readout agreement grows with size at every depth.
+- **On raw text, distillation slightly raises agreement in the workspace band
+  (+0.011 for both pairs) but lowers output agreement** (−0.02 to −0.03). The
+  Base models' next-token predictions on raw text match the 32B teacher better
+  than the distilled students' do.
+- Likely reason: distillation was done on chat and reasoning data, so raw text is
+  off-distribution for it, and Base models are strong raw-text predictors.
+- **Next:** repeat the readouts on chat-formatted prompts (thinking disabled),
+  which are the distribution distillation actually optimized.
+
+So geometry and readouts disagree on where distillation acts: geometry points to
+late layers, raw-text readouts to the band. They measure different things.
+Geometry is a property of the lens vectors across tokens; readouts describe what
+is active on particular inputs. Chat-distribution readouts are needed before
+drawing a conclusion.
