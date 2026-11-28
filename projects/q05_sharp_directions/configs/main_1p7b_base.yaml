@@ -1,0 +1,17 @@
+# Fully matched SAE arm: Qwen3-1.7B-Base + our 1.7b-base lens + Qwen-Scope 1.7B-Base SAE (no 1c join).
+inherit: base.yaml
+model: Qwen/Qwen3-1.7B-Base
+lens: lenses/ours/qwen3-1.7b-base/lens_n466.pt
+phase1c: null
+directions:
+  n_jlens_active: 5
+  n_random_iso: 3
+  n_random_sigma: 4
+  n_sae_active: 3
+  n_sae_random: 3
+  sae: {repo: Qwen/SAE-Res-Qwen3-1.7B-Base-W32K-L0_50, k: 50}
+  caa_concept: true
+  caa_sentiment: true
+  sharp_variants: {op: F, ks: [5, 15, 50], families: [jlens_active, caa_concept]}
+out: projects/q05_sharp_directions/results/local/qwen3-1.7b-base
+out_global: projects/q05_sharp_directions/results/global/qwen3-1.7b-base

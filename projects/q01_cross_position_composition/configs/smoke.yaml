@@ -1,0 +1,18 @@
+# Q01 smoke. Smoke and main configs differ only in model and sizes.
+model: Qwen/Qwen3-0.6B
+lens: lenses/ours/qwen3-0.6b/lens_n466.pt
+gloss: results/gloss/qwen3_gloss.json
+device: cuda
+depths: [0.4, 0.55]
+out_dir: projects/q01_cross_position_composition/results/smoke
+families:
+  F1: {max_items: 4}
+  F2: {max_items: 2}
+  F3: {n: 2, seed: 0}
+sigma: {texts: lenses/ours/qwen3-0.6b/prompts.json, n_texts: 8, drop_massive: 3}
+fd_eps: [0.1, 0.3]
+decompose_kinds: [jx, jsT, sx0, dx, mx, bound, unbound, match]
+attribute_kinds: [jx, dx, mx, jsT, bound, unbound, match]
+readout_kinds: [jx, jsT, dx, mx, bound]
+check_all: false
+heads: {enabled: true, n_tokens: 2000, band: [0.38, 0.92]}

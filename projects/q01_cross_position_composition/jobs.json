@@ -1,0 +1,57 @@
+{
+  "project": "q01_cross_position_composition",
+  "jobs": [
+    {
+      "id": "q01.smoke",
+      "stage": "smoke",
+      "cmd": "python -u projects/q01_cross_position_composition/src/run.py --config projects/q01_cross_position_composition/configs/smoke.yaml",
+      "cpu_gb": 8,
+      "gpu_gb": 10,
+      "est_hours": 0.2,
+      "depends_on": [],
+      "done_marker": "projects/q01_cross_position_composition/results/smoke/DONE",
+      "models": ["Qwen/Qwen3-0.6B"],
+      "resumable": true,
+      "description": "Main code path on Qwen3-0.6B (our lens): 4 F1 + 2 F2 + 2 F3 items x 2 layers; all pair kinds, route decomposition, attribution, broadcast heads. Writes timings.json used to re-estimate main jobs."
+    },
+    {
+      "id": "q01.main_8b",
+      "stage": "main",
+      "cmd": "python -u projects/q01_cross_position_composition/src/run.py --config projects/q01_cross_position_composition/configs/main_8b.yaml",
+      "cpu_gb": 8,
+      "gpu_gb": 46,
+      "est_hours": 7.0,
+      "depends_on": ["q01.smoke"],
+      "done_marker": "projects/q01_cross_position_composition/results/main_8b/DONE",
+      "models": ["Qwen/Qwen3-8B"],
+      "resumable": true,
+      "description": "Stage 1 decisive run on Qwen3-8B fp32 (Neuronpedia lens): F1 128 prompts (64 items x natural/slot), F2 90 two-hop, F3 64 binding, depths 0.40/0.55; cross-position vs same-site vs Sigma/iso/unrelated-J/logit controls, counterfactual and activation-difference positive control; exact route decomposition and per-head attribution. Resumable per (item, layer)."
+    },
+    {
+      "id": "q01.main_1.7b",
+      "stage": "main",
+      "cmd": "python -u projects/q01_cross_position_composition/src/run.py --config projects/q01_cross_position_composition/configs/main_1.7b.yaml",
+      "cpu_gb": 8,
+      "gpu_gb": 16,
+      "est_hours": 2.4,
+      "depends_on": ["q01.smoke"],
+      "done_marker": "projects/q01_cross_position_composition/results/main_1.7b/DONE",
+      "models": ["Qwen/Qwen3-1.7B"],
+      "resumable": true,
+      "description": "Stage 1 replication of main_8b on Qwen3-1.7B (Neuronpedia lens), same design."
+    },
+    {
+      "id": "q01.followup_4b",
+      "stage": "followup",
+      "cmd": "python -u projects/q01_cross_position_composition/src/run.py --config projects/q01_cross_position_composition/configs/followup_4b.yaml",
+      "cpu_gb": 8,
+      "gpu_gb": 26,
+      "est_hours": 4.3,
+      "depends_on": ["q01.main_8b"],
+      "done_marker": "projects/q01_cross_position_composition/results/followup_4b/DONE",
+      "models": ["Qwen/Qwen3-4B"],
+      "resumable": true,
+      "description": "Third model (Qwen3-4B, Neuronpedia lens), same design; run only if 8B gives SUPPORTED/PARTIAL or a split verdict with 1.7B."
+    }
+  ]
+}

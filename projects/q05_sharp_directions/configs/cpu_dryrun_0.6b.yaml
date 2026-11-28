@@ -1,0 +1,47 @@
+# CPU dry run of the smoke code path on real Qwen3-0.6B (infrastructure validation only).
+inherit: smoke.yaml
+device: cpu
+prompt_subset: [0, 16]
+depths: [0.6]
+positions: [last]
+krylov: {k: 20, block: 8, iters: 3}
+krylov_indefinite: {k: 20, block: 8, iters: 3}
+hutchinson_probes: 8
+batch: 4
+batch_g2: 2
+n_cov_prompts: 4
+directions:
+  n_jlens_active: 2
+  n_random_iso: 1
+  n_random_sigma: 1
+  n_sae_active: 0
+  n_sae_random: 0
+  sae: null
+  caa_concept: true
+  caa_sentiment: true
+  sharp_variants: {op: F, ks: [5, 15], families: [jlens_active]}
+out: projects/q05_sharp_directions/results/cpu_dryrun/local
+out_global: projects/q05_sharp_directions/results/cpu_dryrun/global
+global:
+  swap_window: [0.38, 0.70]
+  n_est: 2
+  est_len: 32
+  est_skip: 3000
+  ops: [F]
+  k: 20
+  block: 8
+  iters: 2
+  chunk: 2
+  hutchinson_probes: 4
+  replicate_depths: [0.6]
+  n_replicate_prompts: 2
+  replicate_alphas: [1.0]
+  k_replicate: 20
+  k_sharp: 15
+  swap_variants: [orig, rm_k15, only_k15, randrm_k15]
+  swap_alphas: [2.0]
+  swap_skip: 1
+  swap_op: F
+  verbal: true
+  verbal_per_cat: 1
+  max_trials: 3

@@ -1,0 +1,14 @@
+# Smoke: identical code path to main.yaml, smaller sizes only.
+base: main.yaml
+tag: smoke
+model: Qwen/Qwen3-0.6B
+lens_dir: lenses/ours/qwen3-0.6b
+frozen_lens: lens_n466.pt
+calibrate: {n_items: 16, samples_per_item: 2}
+train: {steps: 4, save_every: 2}   # same 8x8 rollout batch as main, so per-step timings transfer
+analysis:
+  steps: [2, 4]
+  refit_steps: [4]
+  refit_prompts: 3
+  base_matched_lens: null          # no 0.6B n=3 snapshot: refit the base too (cached)
+  max_per_split: 6

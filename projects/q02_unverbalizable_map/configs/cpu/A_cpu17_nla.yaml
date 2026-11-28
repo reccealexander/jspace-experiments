@@ -1,0 +1,18 @@
+# CPU check of the real NLA code path: Qwen3-1.7B + Strongich NLA (embed_replace), 6 activations.
+stage: decompose
+model: Qwen/Qwen3-1.7B
+lens: lenses/neuronpedia/qwen3-1.7b/jlens/Salesforce-wikitext/Qwen3-1.7B_jacobian_lens.pt
+device: cpu
+dtype: float32
+verbalizer: Strongich/nla-qwen3-1.7b-L20
+layer: 20
+out: projects/q02_unverbalizable_map/results/cpucheck/A_cpu17_nla
+texts: [{source: wikitext, n: 3, offset: 2000}]
+min_pos: 50
+pos_per_doc: 2
+ranks: [256]
+primary_rank: 256
+cone_k: [16]
+n_boot: 20
+max_new_tokens: 200
+verbalizer_batch: 22

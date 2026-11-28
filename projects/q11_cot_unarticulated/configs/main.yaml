@@ -1,0 +1,95 @@
+# Q11 main (Stage 1). smoke.yaml differs only in sizes. See PLAN.md for the rationale of each number.
+name: main
+out_dir: projects/q11_cot_unarticulated/results/main
+data: projects/q11_cot_unarticulated/external/thyroid_uci/thyroid0387.data
+model: Qwen/Qwen3-8B
+tokenizer: Qwen/Qwen3-8B
+lens: lenses/neuronpedia/qwen3-8b/jlens/Salesforce-wikitext/Qwen3-8B_jacobian_lens.pt
+device: cuda
+dtype: bfloat16
+attn: sdpa
+seed: 0
+stages: [items, level1, directions, refranges, screen, select, confirm, ablate, teacher, posctrl, judge, analyze]
+
+gen:                       # 2610.18105 sampling settings for Qwen3-8B
+  backend: hf              # hf = segmented HF generate (tested); cb = continuous batching (bench in smoke first)
+  max_new_tokens: 4096
+  batch_size: 64
+  seg_len: 768
+  max_batch_tokens: 200000 # rows x (longest input + seg_len); ~30 GB of KV for Qwen3-8B
+  temperature: 0.6
+  top_p: 0.95
+  top_k: 20
+
+level1:
+  n_items: null            # all records with known sex
+  threshold: 0.01          # Definition 1: P(correct | no CoT) < 0.01
+  last_n: 8
+
+directions:
+  band: [0.38, 0.92]       # CONVENTIONS readout/ablation band (L14-L32 on Qwen3-8B)
+  k_jsex: 24
+  k_dm: 1
+  n_pairs: 64
+  random_seed: 0
+
+bench:
+  n_items: 4
+  n: 8
+  backends: [hf]
+  gen: {max_new_tokens: 512}
+
+screen:
+  n_items: 120
+  class_weights: {G: 3, I: 2, K: 2, F: 1, A: 1, R: 1, M: 1, L: 0.5, N: 0.5, S: 0.5}
+  n1: 12                   # stage 1: 12 CoTs per arm (present, absent)
+  stage2_max_items: 48
+  stage2_n: 20             # stage 2: top up to 20 per arm
+  stage2_min_te: 0.0
+  stage2_min_p1: 0.15
+
+select:
+  n_pos: 28
+  min_te_pos: 0.08         # the paper's tau
+  n_neg: 12
+  max_abs_te_neg: 0.04
+  min_p1_neg: 0.2
+
+confirm:
+  n: 24                    # fresh, independent batch (sample splitting)
+  conds: [present, absent, flipped]
+
+ablate:
+  n: 24
+  arms: [jsex, dm, random]
+
+teacher:
+  layer_stride: 2          # 10 of the 19 band layers
+  max_cots_x0: 24
+  max_cots_x1: 12
+  n_early: 12
+  control_attrs: [query_on_thyroxine, TSH]
+
+posctrl:
+  n_per_analyte: 10
+  n: 2
+  arms: [none, jsex, dm, random]
+  n_teacher: 40
+  gen: {max_new_tokens: 2048}
+
+refranges:
+  gen: {max_new_tokens: 64}
+
+judge:
+  model: Qwen/Qwen3-14B
+  conds: [present, flipped]
+  max_cots: 600
+  max_new_tokens: 320
+  batch_size: 16
+  max_batch_tokens: 80000
+
+analysis:
+  label_te: 0.08
+  label_tv: 0.1
+  fork_q: 0.95
+  B: 2000

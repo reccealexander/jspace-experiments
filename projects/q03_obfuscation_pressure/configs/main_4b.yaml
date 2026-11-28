@@ -1,0 +1,14 @@
+# Follow-up / gate fallback: Qwen3-4B. Same design, larger model only.
+base: main.yaml
+tag: main_4b
+model: Qwen/Qwen3-4B
+lens_dir: lenses/neuronpedia/qwen3-4b
+frozen_lens: jlens/Salesforce-wikitext/Qwen3-4B_jacobian_lens.pt   # Neuronpedia 4B lens; no snapshots
+train: {micro_batch: 8, steps: 200}
+analysis:
+  # Refits use our wikitext prompts (prompts.json of our 1.7B fit = the same Neuronpedia recipe);
+  # the base is refit with the same 50 prompts for a matched comparison.
+  base_matched_lens: null
+  refit_dim_batch: 16              # CONVENTIONS: dim_batch 16 at >= 4B
+  micro_batch: 8
+  refit_prompts_dir: lenses/ours/qwen3-1.7b  # our WikiText prompts (Neuronpedia recipe)

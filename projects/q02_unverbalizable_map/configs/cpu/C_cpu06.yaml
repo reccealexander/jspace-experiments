@@ -1,0 +1,23 @@
+stage: reader
+model: Qwen/Qwen3-0.6B
+lens: lenses/ours/qwen3-0.6b/lens_n466.pt
+device: cpu
+dtype: float32
+verbalizer: jlens
+layer: 18
+out: projects/q02_unverbalizable_map/results/cpucheck/C_cpu06
+plant_layer: 11
+read_layers: [11, 14, 18, 21]
+organisms: [{rule: linear, dirs: jout}, {rule: xor, dirs: jout}]
+in_energy: 0.5
+out_energy: 0.9
+alpha: 0.15
+n_train: 64
+n_test: 16
+n_probe_train: 48
+steps: 15
+batch: 8
+lr: 2.0e-4
+lora_r: 8
+jacobian_texts: [{source: wikitext, n: 2, offset: 4000}]
+control_texts: [{source: wikitext, n: 8, offset: 5000}]

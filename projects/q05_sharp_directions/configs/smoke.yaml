@@ -1,0 +1,36 @@
+# Smoke: same code path as main, Qwen3-0.6B, fewer prompts / smaller Krylov space.
+inherit: base.yaml
+model: Qwen/Qwen3-0.6B
+lens: lenses/ours/qwen3-0.6b/lens_n466.pt
+phase1c: null
+prompt_subset: [0, 1, 16]
+depths: [0.4, 0.8]
+krylov: {k: 50, block: 32, iters: 4}            # = main, so the smoke measures convergence/timing
+krylov_indefinite: {k: 50, block: 32, iters: 5}
+hutchinson_probes: 16
+n_cov_prompts: 16
+out: projects/q05_sharp_directions/results/smoke/qwen3-0.6b/local
+out_global: projects/q05_sharp_directions/results/smoke/qwen3-0.6b/global
+global:
+  swap_window: [0.38, 0.70]
+  n_est: 4
+  est_len: 64
+  est_skip: 3000
+  ops: [F]
+  k: 50
+  block: 16
+  iters: 4
+  chunk: 2
+  hutchinson_probes: 8
+  replicate_depths: [0.6]
+  n_replicate_prompts: 4
+  replicate_alphas: [1.0]
+  k_replicate: 30
+  k_sharp: 15
+  swap_variants: [orig, rm_k15, only_k15, randrm_k15]
+  swap_alphas: [2.0]
+  swap_skip: 1
+  swap_op: F
+  verbal: false
+  verbal_per_cat: 2
+  max_trials: 20

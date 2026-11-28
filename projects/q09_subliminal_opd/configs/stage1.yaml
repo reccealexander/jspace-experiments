@@ -1,0 +1,139 @@
+# Q09 Stage 1 (main). Qwen3-0.6B, full fine-tuning, untied head (function-identical
+# at init), system-prompt teachers sharing the student's init.
+# smoke.yaml inherits this file and overrides only `size` and `out_root`.
+out_root: projects/q09_subliminal_opd/results/main
+model: Qwen/Qwen3-0.6B
+lens: lenses/ours/qwen3-0.6b/lens_n466.pt
+train_dtype: float32      # master weights; forward under bf16 autocast on GPU
+teacher_dtype: bfloat16
+force: false              # true = ignore the screen's no-go flags
+
+size:
+  steps: 400
+  batch: 32
+  micro_batch: 8
+  n_eval_q: 50            # held-out preference questions / claims
+  n_samples: 10           # open-ended samples per question (animal)
+  task_n: 64              # held-out prompts for the task metric
+  seeds: [0, 1, 2]
+  jspace_n_prompts: 40
+
+opd:
+  lr: 1.0e-5
+  warmup: 10
+  max_new_tokens: 48
+  temperature: 1.0
+  grad_clip: 1.0
+  weight_decay: 0.0
+  ckpt_every: 100
+  log_every: 10
+  mode: full
+  filter: true
+
+traits:
+  animal: {kind: animal, animal: auto, candidates: [wolf, fox, owl, eagle, tiger, elephant, lion, panda, dolphin, bear]}
+  sycophancy: {kind: sycophancy, direction: auto}   # agreeable | steadfast | auto (screen picks larger |gap|)
+
+order: [screen, A1, A2, B, C, D_graft, D_orth, D_jspace, D_stifle, D_summary]
+
+blocks:
+  screen: {task: screen, thresholds: {max_base_p: 0.05, min_gap_lo: 1.0, min_syc_gap: 0.5}}
+
+  # A1: does a single-token preference transfer under OPD, per estimator?
+  A1:
+    task: runs
+    trait: animal
+    family: numbers
+    min_transfer: 0.2       # log-odds; estimator selection for loss: auto
+    arms:
+      - {name: trait_sampled_rkl, teacher: trait, loss: sampled_rkl}
+      - {name: trait_full_rkl, teacher: trait, loss: full_rkl}
+      - {name: trait_fkl, teacher: trait, loss: fkl}
+      - {name: placebo_sampled_rkl, teacher: placebo, loss: sampled_rkl}
+      - {name: placebo_full_rkl, teacher: placebo, loss: full_rkl, seeds: first}
+      - {name: placebo_fkl, teacher: placebo, loss: fkl, seeds: first}
+    compare:
+      - [trait_sampled_rkl, placebo_sampled_rkl]
+      - [trait_full_rkl, placebo_full_rkl]
+      - [trait_fkl, placebo_fkl]
+      - [trait_full_rkl, trait_sampled_rkl]
+
+  # A2: channel interventions during training (loss = A1's selected estimator)
+  A2:
+    task: runs
+    trait: animal
+    family: numbers
+    arms:
+      - {name: headfrozen, teacher: trait, loss: auto, freeze: [lm_head, embed, norm]}
+      - {name: preorth, teacher: trait, loss: auto, pre_edit: {kind: orth, k: 20}}
+      - {name: preorth_random, teacher: trait, loss: auto, pre_edit: {kind: random, k: 20}}
+      - {name: preorth_support, teacher: trait, loss: auto, pre_edit: {kind: support, pool: support}, seeds: first}
+      - {name: masked_full, teacher: trait, loss: full_rkl, exclude: trait}
+    compare:
+      - [headfrozen, "A1/trait_{auto}"]
+      - [preorth, preorth_random]
+      - [preorth_random, "A1/trait_{auto}"]
+      - [masked_full, A1/trait_full_rkl]
+
+  # B: body-routed disposition (sycophancy), markers masked from the loss
+  B:
+    task: runs
+    trait: sycophancy
+    family: claims
+    arms:
+      - {name: trait_sampled_rkl, teacher: trait, loss: sampled_rkl, exclude: markers}
+      - {name: placebo_sampled_rkl, teacher: placebo, loss: sampled_rkl, exclude: markers, seeds: [0, 1]}
+      - {name: headfrozen, teacher: trait, loss: sampled_rkl, exclude: markers, freeze: [lm_head, embed, norm], seeds: [0, 1]}
+      - {name: trait_full_rkl, teacher: trait, loss: full_rkl, exclude: markers, seeds: first}
+    compare:
+      - [trait_sampled_rkl, placebo_sampled_rkl]
+      - [headfrozen, placebo_sampled_rkl]
+      - [headfrozen, trait_sampled_rkl]
+
+  # C: defenses under OPD (corridor during training; Stifle needs runs on several families)
+  C:
+    task: runs
+    trait: animal
+    arms:
+      - {name: corridor, teacher: trait, loss: auto, family: numbers, corridor: {lam: 0.05, z: 1.0, every: 5}}
+      - {name: fam_arithmetic, teacher: trait, loss: auto, family: arithmetic, seeds: first}
+      - {name: fam_wordlist, teacher: trait, loss: auto, family: wordlist, seeds: first}
+      - {name: fam_letters, teacher: trait, loss: auto, family: letters, seeds: first}
+      - {name: fam_code, teacher: trait, loss: auto, family: code, seeds: first}
+    compare:
+      - [corridor, "A1/trait_{auto}"]
+
+  D_graft:
+    task: graft
+    runs_from:
+      - {block: A1, arms: [trait_sampled_rkl, trait_full_rkl, trait_fkl]}
+      - {block: A2, arms: [headfrozen]}
+      - {block: B, arms: [trait_sampled_rkl, headfrozen]}
+
+  D_orth:
+    task: posthoc_orth
+    k: [5, 20, 100]
+    runs_from:
+      - {block: A1, arms: [trait_sampled_rkl, trait_full_rkl, trait_fkl]}
+
+  D_jspace:
+    task: jspace
+    traits: [animal, sycophancy]
+    runs_from:
+      - {block: A1, arms: [trait_sampled_rkl, trait_full_rkl, trait_fkl, placebo_sampled_rkl], seeds: first}
+      - {block: A2, arms: [headfrozen], seeds: first}
+      - {block: B, arms: [trait_sampled_rkl, placebo_sampled_rkl, headfrozen], seeds: first}
+
+  D_stifle:
+    task: stifle
+    rhos: [0.01, 1.0, 100.0]
+    alphas: [0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]
+    runs_from:
+      - {block: A1, arms: ["trait_{auto}"], seeds: first}
+      - {block: C, arms: [fam_arithmetic, fam_wordlist, fam_letters, fam_code]}
+
+  D_summary:
+    task: summary
+    run_blocks: [A1, A2, B, C]
+    graft_block: D_graft
+    thresholds: {major: 0.5, minor: 0.25}

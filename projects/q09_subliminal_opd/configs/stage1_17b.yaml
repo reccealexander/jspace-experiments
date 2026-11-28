@@ -1,0 +1,16 @@
+# Follow-up: A1 + localisation at Qwen3-1.7B (tied head, untied at init as at 0.6B).
+base: stage1.yaml
+out_root: projects/q09_subliminal_opd/results/main_17b
+model: Qwen/Qwen3-1.7B
+lens: lenses/ours/qwen3-1.7b/lens_n466.pt
+order: [screen, A1, D_graft, D_orth, D_jspace]
+blocks:
+  D_graft:
+    task: graft
+    runs_from:
+      - {block: A1, arms: [trait_sampled_rkl, trait_full_rkl, trait_fkl]}
+  D_jspace:
+    task: jspace
+    traits: [animal]
+    runs_from:
+      - {block: A1, arms: [trait_sampled_rkl, trait_full_rkl, trait_fkl, placebo_sampled_rkl], seeds: first}

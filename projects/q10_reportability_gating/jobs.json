@@ -1,0 +1,354 @@
+{
+ "project": "q10_reportability_gating",
+ "jobs": [
+  {
+   "id": "q10.smoke",
+   "stage": "smoke",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/smoke_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 14,
+   "est_hours": 0.3,
+   "depends_on": [],
+   "done_marker": "projects/q10_reportability_gating/results/smoke_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "Full harness (all protocols, transplants, gaslight, source3, ablation, slot J-energy) on Qwen3-1.7B, 4 concepts x 2 questions; logs s/pair to calibrate est_hours"
+  },
+  {
+   "id": "q10.smoke_lora",
+   "stage": "smoke",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/smoke_lora_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 14,
+   "est_hours": 0.2,
+   "depends_on": [
+    "q10.smoke"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/smoke_lora_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "Report-LoRA trainer end to end on 1.7B (1 variant, 2 concepts, 1 epoch) from the smoke setup"
+  },
+  {
+   "id": "q10.main_0.6b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/main_0.6b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 10,
+   "est_hours": 0.8,
+   "depends_on": [
+    "q10.smoke"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/main_0.6b/DONE",
+   "models": [
+    "Qwen/Qwen3-0.6B"
+   ],
+   "resumable": true,
+   "description": "Main harness, Qwen3-0.6B (our lens n466): 48 concepts x 6 questions, 29 rows/pair"
+  },
+  {
+   "id": "q10.main_1.7b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/main_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 14,
+   "est_hours": 1.3,
+   "depends_on": [
+    "q10.smoke"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/main_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "Main harness, Qwen3-1.7B (Neuronpedia lens); also produces setup.pt for the LoRA arm"
+  },
+  {
+   "id": "q10.main_4b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/main_4b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 24,
+   "est_hours": 2.3,
+   "depends_on": [
+    "q10.smoke"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/main_4b/DONE",
+   "models": [
+    "Qwen/Qwen3-4B"
+   ],
+   "resumable": true,
+   "description": "Main harness, Qwen3-4B"
+  },
+  {
+   "id": "q10.main_8b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/main_8b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 32,
+   "est_hours": 4.3,
+   "depends_on": [
+    "q10.smoke"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/main_8b/DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "Main harness, Qwen3-8B"
+  },
+  {
+   "id": "q10.main_14b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/main_14b.yaml",
+   "cpu_gb": 24,
+   "gpu_gb": 46,
+   "est_hours": 3.9,
+   "depends_on": [
+    "q10.smoke"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/main_14b/DONE",
+   "models": [
+    "Qwen/Qwen3-14B"
+   ],
+   "resumable": true,
+   "description": "Main harness, Qwen3-14B, 48 concepts x 3 questions"
+  },
+  {
+   "id": "q10.ranksweep_1.7b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/ranksweep_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 14,
+   "est_hours": 0.4,
+   "depends_on": [
+    "q10.smoke"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/ranksweep_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "J-rank sweep (subspace r = d/64..d/2, sparse k=16/64), report-first teacher-forced only"
+  },
+  {
+   "id": "q10.ranksweep_8b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/ranksweep_8b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 32,
+   "est_hours": 1.2,
+   "depends_on": [
+    "q10.smoke"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/ranksweep_8b/DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "J-rank sweep on Qwen3-8B, teacher-forced only"
+  },
+  {
+   "id": "q10.lora_train_1.7b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/lora_train_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 16,
+   "est_hours": 0.5,
+   "depends_on": [
+    "q10.main_1.7b",
+    "q10.smoke_lora"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/lora_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "Train 3 report LoRAs on 1.7B (nonJ / J / shuffled-label control), r=16 attention, injection active"
+  },
+  {
+   "id": "q10.refit_nonJ_1.7b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/refit_nonJ_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 30,
+   "est_hours": 0.7,
+   "depends_on": [
+    "q10.lora_train_1.7b"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/refit_nonJ_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "Refit J-lens (100 WikiText prompts, same recipe as lenses/ours/qwen3-1.7b/lens_n100) on the nonJ-LoRA-merged model; compare to base"
+  },
+  {
+   "id": "q10.refit_shuffled_1.7b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/refit_shuffled_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 30,
+   "est_hours": 0.7,
+   "depends_on": [
+    "q10.lora_train_1.7b"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/refit_shuffled_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "Refit J-lens on the shuffled-label control LoRA model"
+  },
+  {
+   "id": "q10.lora_eval_base_1.7b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/lora_eval_base_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 14,
+   "est_hours": 0.8,
+   "depends_on": [
+    "q10.main_1.7b"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/lora_eval_base_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "LoRA-arm evaluation grid on the base model (48 concepts x 8 questions incl. held-out), slot J-energy with Neuronpedia and our n100 lens"
+  },
+  {
+   "id": "q10.lora_eval_nonJ_1.7b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/lora_eval_nonJ_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 14,
+   "est_hours": 0.8,
+   "depends_on": [
+    "q10.lora_train_1.7b",
+    "q10.refit_nonJ_1.7b"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/lora_eval_nonJ_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "LoRA-arm evaluation, nonJ report LoRA; slot J-energy with base and refit lens; J-ablation"
+  },
+  {
+   "id": "q10.lora_eval_shuffled_1.7b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/lora_eval_shuffled_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 14,
+   "est_hours": 0.8,
+   "depends_on": [
+    "q10.lora_train_1.7b",
+    "q10.refit_shuffled_1.7b"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/lora_eval_shuffled_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "LoRA-arm evaluation, shuffled-label control LoRA"
+  },
+  {
+   "id": "q10.lora_eval_J_1.7b",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/lora_eval_J_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 14,
+   "est_hours": 0.8,
+   "depends_on": [
+    "q10.lora_train_1.7b"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/lora_eval_J_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "LoRA-arm evaluation, J-component report LoRA (base lens only)"
+  },
+  {
+   "id": "q10.analyze",
+   "stage": "main",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/analyze_all.yaml",
+   "cpu_gb": 8,
+   "gpu_gb": 0,
+   "est_hours": 0.1,
+   "depends_on": [
+    "q10.main_0.6b",
+    "q10.main_1.7b",
+    "q10.main_4b",
+    "q10.main_8b",
+    "q10.main_14b",
+    "q10.ranksweep_1.7b",
+    "q10.ranksweep_8b",
+    "q10.lora_eval_base_1.7b",
+    "q10.lora_eval_nonJ_1.7b",
+    "q10.lora_eval_shuffled_1.7b",
+    "q10.lora_eval_J_1.7b"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/analysis/DONE",
+   "models": [],
+   "resumable": true,
+   "description": "CPU-only: recompute summary.json/summary.md for every run (no GPU)"
+  },
+  {
+   "id": "q10.fu_refit_J_1.7b",
+   "stage": "followup",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/refit_J_1.7b.yaml",
+   "cpu_gb": 16,
+   "gpu_gb": 30,
+   "est_hours": 0.7,
+   "depends_on": [
+    "q10.lora_train_1.7b"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/refit_J_1.7b/DONE",
+   "models": [
+    "Qwen/Qwen3-1.7B"
+   ],
+   "resumable": true,
+   "description": "Refit lens on the J-LoRA model (energy check for the reference arm)"
+  },
+  {
+   "id": "q10.fu_main_8b_add",
+   "stage": "followup",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/main_8b.yaml --override mode=add out=projects/q10_reportability_gating/results/main_8b_add",
+   "cpu_gb": 16,
+   "gpu_gb": 32,
+   "est_hours": 4.3,
+   "depends_on": [
+    "q10.main_8b"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/main_8b_add/DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "8B with additive (non-clamped) injection, for comparability with Lindsey/Garcia-style steering"
+  },
+  {
+   "id": "q10.fu_main_8b_heldq",
+   "stage": "followup",
+   "cmd": "python projects/q10_reportability_gating/src/run.py --config projects/q10_reportability_gating/configs/main_8b.yaml --override n_questions_eval=12 question_ids=[6,7,8,9,10,11] setup_from=projects/q10_reportability_gating/results/main_8b/setup.pt out=projects/q10_reportability_gating/results/main_8b_q6-11",
+   "cpu_gb": 16,
+   "gpu_gb": 32,
+   "est_hours": 2.2,
+   "depends_on": [
+    "q10.main_8b"
+   ],
+   "done_marker": "projects/q10_reportability_gating/results/main_8b_q6-11/DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "8B on the 6 held-out questions (replication on new task items)"
+  }
+ ]
+}

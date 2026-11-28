@@ -1,0 +1,20 @@
+# Qwen3-8B (post-trained) with the Qwen-Scope Qwen3-8B-Base SAE (base->chat transfer;
+# FVE is logged per layer in sae_fve_l*.json and gates the SAE rows in the analysis).
+inherit: base.yaml
+model: Qwen/Qwen3-8B
+lens: lenses/neuronpedia/qwen3-8b/jlens/Salesforce-wikitext/Qwen3-8B_jacobian_lens.pt
+phase1c: results/phase1/1c_qwen3-8b.json
+batch: 8
+batch_g2: 2
+directions:
+  n_jlens_active: 5
+  n_random_iso: 3
+  n_random_sigma: 4
+  n_sae_active: 3
+  n_sae_random: 3
+  sae: {repo: Qwen/SAE-Res-Qwen3-8B-Base-W64K-L0_50, k: 50}
+  caa_concept: true
+  caa_sentiment: true
+  sharp_variants: {op: F, ks: [5, 15, 50], families: [jlens_active, caa_concept]}
+out: projects/q05_sharp_directions/results/local/qwen3-8b
+out_global: projects/q05_sharp_directions/results/global/qwen3-8b

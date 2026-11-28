@@ -1,0 +1,26 @@
+# Stage B (followup, inject at L18): concept injection map. Components of diff-of-means concept vectors, five arms.
+stage: inject
+model: Qwen/Qwen3-8B
+lens: lenses/neuronpedia/qwen3-8b/jlens/Salesforce-wikitext/Qwen3-8B_jacobian_lens.pt
+device: cuda
+dtype: bfloat16
+verbalizer: asher577/nla-qwen3-8b
+layer: 24            # NLA layer
+inject_layer: 18     # inject upstream: does non-J content reach the NLA layer in readable form?
+verbalizer_batch: 64
+seed: 0
+out: projects/q02_unverbalizable_map/results/B_inj18
+carriers:
+  - {source: wikitext, n: 4, offset: 3000}
+carrier_tokens: 80
+n_concepts: 48
+read_layers: [18, 21, 24, 27, 30, 32]
+alphas: [0.5, 1.0]              # injection size in units of the mean residual norm at the injection layer
+report_alphas: [0.5, 1.0]
+generate_alphas: [0.5, 1.0]
+report_tokens: 60
+rank: e90
+cone_k: 16
+clamp: true             # forced self-report with the concept's J coordinates clamped downstream
+ao_adapter: adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B
+ao_layer: 27

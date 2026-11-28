@@ -1,0 +1,23 @@
+# Stage A (dev06): NLA content of natural activations, J-part vs non-J part.
+stage: decompose
+model: Qwen/Qwen3-0.6B
+lens: lenses/ours/qwen3-0.6b/lens_n466.pt
+device: cuda
+dtype: bfloat16
+verbalizer: jlens    # no NLA exists for Qwen3-0.6B: J-lens top-20 stub, same code path otherwise
+layer: 18            # depth 0.667 (matches the 8B NLA depth)
+verbalizer_batch: 64
+seed: 0
+out: projects/q02_unverbalizable_map/results/A_dev06
+texts:
+  - {source: wikitext, n: 4, offset: 2000}
+  - {source: alpaca, n: 4, offset: 0}
+max_len: 256
+min_pos: 50          # NLA training positions are >= 50
+pos_per_doc: 2
+ranks: [64, e90]            # rank sweep for the subspace split; "eNN" = rank holding NN% of J-dictionary energy
+primary_rank: e90
+cone_k: [16]           # paper split (k-sparse NN-OMP), k=16 is the paper's concept-vector choice
+mode: norm_matched   # recompose mu + c * |x - mu| / |c|
+n_boot: 50
+boilerplate_frac: 0.5

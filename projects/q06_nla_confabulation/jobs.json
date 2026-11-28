@@ -1,0 +1,105 @@
+{
+  "project": "q06_nla_confabulation",
+  "jobs": [
+    {
+      "id": "q06.download",
+      "stage": "download",
+      "cmd": "python projects/q06_nla_confabulation/src/download.py --done_marker projects/q06_nla_confabulation/results/download/DONE",
+      "cpu_gb": 4,
+      "gpu_gb": 0,
+      "est_hours": 0.5,
+      "depends_on": [],
+      "done_marker": "projects/q06_nla_confabulation/results/download/DONE",
+      "models": [
+        "asher577/nla-qwen3-8b",
+        "marco-bazzani/Qwen3-8B-nla",
+        "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B",
+        "adamkarvonen/Qwen3-8B-personaqa_shuffled_3_epochs"
+      ],
+      "resumable": true,
+      "description": "Download the asher577 and marco-bazzani Qwen3-8B NLA verbalizers (AV only, 16.4 GB each), the Qwen3-8B Activation Oracle LoRA (0.7 GB) and the PersonaQA-shuffled target LoRA (0.35 GB) into HF_HOME"
+    },
+    {
+      "id": "q06.smoke",
+      "stage": "smoke",
+      "cmd": "python projects/q06_nla_confabulation/src/run.py --config projects/q06_nla_confabulation/configs/smoke.yaml --layer_check 23,24 --layer_check_verbalizer nla_mb --done_marker projects/q06_nla_confabulation/results/smoke/DONE",
+      "cpu_gb": 20,
+      "gpu_gb": 50,
+      "est_hours": 0.5,
+      "depends_on": [
+        "q06.download"
+      ],
+      "done_marker": "projects/q06_nla_confabulation/results/smoke/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "asher577/nla-qwen3-8b",
+        "marco-bazzani/Qwen3-8B-nla",
+        "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B",
+        "adamkarvonen/Qwen3-8B-personaqa_shuffled_3_epochs"
+      ],
+      "resumable": true,
+      "description": "All three arms end to end on Qwen3-8B at tiny size (6 passages, 14 templated items, 2 personas x 6 attributes x 2 targets) with both NLAs, AO, Patchscope and text-only reader; plus the marco-bazzani NLA read-layer check (block 23 vs 24). Logs per-stage timings for the main estimates"
+    },
+    {
+      "id": "q06.main_natural",
+      "stage": "main",
+      "cmd": "python projects/q06_nla_confabulation/src/run.py --config projects/q06_nla_confabulation/configs/main.yaml --arms natural --done_marker projects/q06_nla_confabulation/results/main/natural/DONE",
+      "cpu_gb": 20,
+      "gpu_gb": 50,
+      "est_hours": 6.0,
+      "depends_on": [
+        "q06.smoke"
+      ],
+      "done_marker": "projects/q06_nla_confabulation/results/main/natural/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "asher577/nla-qwen3-8b",
+        "marco-bazzani/Qwen3-8B-nla",
+        "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B"
+      ],
+      "resumable": true,
+      "description": "Arm N: 400 WikiText passages x 4 positions; asher577 NLA (2 samples), marco-bazzani NLA (1 sample), AO (2 questions), Patchscope, text-only reader (2 samples), null-activation priors; false-entity ranks in J-lens/logit-lens/output vs frequency-matched randoms, slot scores, conditional logit"
+    },
+    {
+      "id": "q06.main_uncertainty",
+      "stage": "main",
+      "cmd": "python projects/q06_nla_confabulation/src/run.py --config projects/q06_nla_confabulation/configs/main.yaml --arms uncertainty --done_marker projects/q06_nla_confabulation/results/main/uncertainty/DONE",
+      "cpu_gb": 20,
+      "gpu_gb": 50,
+      "est_hours": 2.5,
+      "depends_on": [
+        "q06.smoke"
+      ],
+      "done_marker": "projects/q06_nla_confabulation/results/main/uncertainty/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "asher577/nla-qwen3-8b",
+        "marco-bazzani/Qwen3-8B-nla",
+        "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B"
+      ],
+      "resumable": true,
+      "description": "Arm U: 300 arithmetic items (verbalized before the last answer digit; the 490-vs-491 case), 60 capitals, 93 two-hop items; wrong-value claims vs the target's closed-set runner-up and the text-only reader's top alternative"
+    },
+    {
+      "id": "q06.main_finetuned",
+      "stage": "main",
+      "cmd": "python projects/q06_nla_confabulation/src/run.py --config projects/q06_nla_confabulation/configs/main.yaml --arms finetuned --done_marker projects/q06_nla_confabulation/results/main/finetuned/DONE",
+      "cpu_gb": 20,
+      "gpu_gb": 50,
+      "est_hours": 3.5,
+      "depends_on": [
+        "q06.smoke"
+      ],
+      "done_marker": "projects/q06_nla_confabulation/results/main/finetuned/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "asher577/nla-qwen3-8b",
+        "marco-bazzani/Qwen3-8B-nla",
+        "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B",
+        "adamkarvonen/Qwen3-8B-personaqa_shuffled_3_epochs"
+      ],
+      "resumable": true,
+      "description": "Arm F: 100 PersonaQA-shuffled personas x 6 attributes, target = Qwen3-8B + persona LoRA (facts only the target knows) and base Qwen3-8B control; false attribute claims vs the finetuned target's runner-up, the base model's stereotype and the text-only prior"
+    }
+  ]
+}

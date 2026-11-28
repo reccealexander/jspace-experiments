@@ -1,0 +1,6 @@
+inherit: base.yaml
+model: Qwen/Qwen3-4B
+lens: lenses/neuronpedia/qwen3-4b/jlens/Salesforce-wikitext/Qwen3-4B_jacobian_lens.pt
+phase1c: results/phase1/1c_qwen3-4b.json
+out: projects/q05_sharp_directions/results/local/qwen3-4b
+out_global: projects/q05_sharp_directions/results/global/qwen3-4b

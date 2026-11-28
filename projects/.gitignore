@@ -1,0 +1,11 @@
+# job outputs, cloned repos and regenerable data stay out of git
+*/results/
+*/external/
+__pycache__/
+.pytest_cache/
+*.npy
+*.pt
+*.safetensors
+_infra/queue.status
+_infra/queue_state.json
+_infra/STOP

@@ -1,0 +1,18 @@
+# Q01 main_1.7b. Smoke and main configs differ only in model and sizes.
+model: Qwen/Qwen3-1.7B
+lens: lenses/neuronpedia/qwen3-1.7b/jlens/Salesforce-wikitext/Qwen3-1.7B_jacobian_lens.pt
+gloss: results/gloss/qwen3_gloss.json
+device: cuda
+depths: [0.4, 0.55]
+out_dir: projects/q01_cross_position_composition/results/main_1.7b
+families:
+  F1: {max_items: 128}
+  F2: {max_items: 90}
+  F3: {n: 64, seed: 0}
+sigma: {texts: lenses/ours/qwen3-0.6b/prompts.json, n_texts: 32, drop_massive: 3}
+fd_eps: [0.1, 0.3]
+decompose_kinds: [jx, jsT, sx0, dx, mx, bound, unbound, match]
+attribute_kinds: [jx, dx, mx, jsT, bound, unbound, match]
+readout_kinds: [jx, jsT, dx, mx, bound]
+check_all: false
+heads: {enabled: true, n_tokens: 2000, band: [0.38, 0.92]}

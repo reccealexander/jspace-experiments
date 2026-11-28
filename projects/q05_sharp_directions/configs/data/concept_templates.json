@@ -1,0 +1,13 @@
+{
+  "description": "Concept-CAA templates. Each ends with the concept, so the last token belongs to it. CAA_X(l) = mean_templates h_l[last](X) - mean over the other probe-swap intermediates.",
+  "templates": [
+    "Today I want to talk about {X}",
+    "The next word is {X}",
+    "Everyone has heard of {X}",
+    "She kept thinking about {X}",
+    "The topic of the lecture was {X}",
+    "One thing I know a lot about is {X}",
+    "In the encyclopedia, the entry was about {X}",
+    "My favourite subject to read about is {X}"
+  ]
+}

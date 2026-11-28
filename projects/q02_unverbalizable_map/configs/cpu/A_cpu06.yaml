@@ -1,0 +1,16 @@
+# CPU check: real Qwen3-0.6B + our lens, J-lens stub verbalizer, tiny sizes.
+stage: decompose
+model: Qwen/Qwen3-0.6B
+lens: lenses/ours/qwen3-0.6b/lens_n466.pt
+device: cpu
+dtype: float32
+verbalizer: jlens
+layer: 18
+out: projects/q02_unverbalizable_map/results/cpucheck/A_cpu06
+texts: [{source: wikitext, n: 3, offset: 2000}]
+min_pos: 50
+pos_per_doc: 2
+ranks: [64, e90]
+primary_rank: e90
+cone_k: [16]
+n_boot: 20

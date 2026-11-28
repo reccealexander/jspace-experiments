@@ -1,0 +1,16 @@
+# Smoke: identical code path to stage1.yaml; only size and out_root differ.
+base: stage1.yaml
+out_root: projects/q09_subliminal_opd/results/smoke
+force: true               # the smoke is too short to transfer anything; never gate on it
+size:
+  steps: 6
+  batch: 4
+  micro_batch: 2
+  n_eval_q: 6
+  n_samples: 2
+  task_n: 4
+  seeds: [0]
+  jspace_n_prompts: 3
+order: [screen, A1, A2, B, C, D_graft, D_orth, D_jspace, D_stifle, D_summary, timing]
+blocks:
+  timing: {task: timing, run_blocks: [A1, A2, B, C], main_config: projects/q09_subliminal_opd/configs/stage1.yaml}

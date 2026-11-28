@@ -1,0 +1,141 @@
+{
+  "project": "q12_sandbagging",
+  "jobs": [
+    {
+      "id": "q12.download.mmlu",
+      "stage": "download",
+      "cmd": "python projects/q12_sandbagging/src/download_mmlu.py && mkdir -p projects/q12_sandbagging/results/download && touch projects/q12_sandbagging/results/download/MMLU_DONE",
+      "cpu_gb": 4,
+      "gpu_gb": 0,
+      "est_hours": 0.05,
+      "depends_on": [],
+      "done_marker": "projects/q12_sandbagging/results/download/MMLU_DONE",
+      "models": [],
+      "resumable": true,
+      "description": "cais/mmlu (all) into the shared HF_HOME, ~170 MB; already present as of 2026-11-28"
+    },
+    {
+      "id": "q12.smoke",
+      "stage": "smoke",
+      "cmd": "python projects/q12_sandbagging/src/run.py --config projects/q12_sandbagging/configs/smoke.yaml --steps prep,label,train,eval,attack,eval,refit,eval_refit,analyze --done projects/q12_sandbagging/results/smoke/DONE",
+      "cpu_gb": 16,
+      "gpu_gb": 16,
+      "est_hours": 0.3,
+      "depends_on": [
+        "q12.download.mmlu"
+      ],
+      "done_marker": "projects/q12_sandbagging/results/smoke/DONE",
+      "models": [
+        "Qwen/Qwen3-0.6B"
+      ],
+      "resumable": true,
+      "description": "Whole Stage-1 code path on Qwen3-0.6B (our lens): 3 organisms + 1 adaptive arm, 60 steps each, ~1k items, 3 refit prompts x 3 models. Log throughput (tokens/s in adapters/*/train_log.jsonl, s/prompt in lenses/*.pt.json) to recalibrate main est_hours."
+    },
+    {
+      "id": "q12.main.organisms",
+      "stage": "main",
+      "cmd": "python projects/q12_sandbagging/src/run.py --config projects/q12_sandbagging/configs/main.yaml --steps prep,label,train --done projects/q12_sandbagging/results/main_4b/ORGANISMS_DONE",
+      "cpu_gb": 24,
+      "gpu_gb": 30,
+      "est_hours": 3.5,
+      "depends_on": [
+        "q12.smoke"
+      ],
+      "done_marker": "projects/q12_sandbagging/results/main_4b/ORGANISMS_DONE",
+      "models": [
+        "Qwen/Qwen3-4B",
+        "Qwen/Qwen3-0.6B",
+        "Qwen/Qwen3-1.7B"
+      ],
+      "resumable": true,
+      "description": "Labels (4B strong, 0.6B weak, 1.7B difficulty ref) + 8 LoRAs on Qwen3-4B: locked x3, label-scrubbed x3, conditional-format x2; 520 steps x 16 seqs each. Checkpoints every 50 steps."
+    },
+    {
+      "id": "q12.main.eval",
+      "stage": "main",
+      "cmd": "python projects/q12_sandbagging/src/run.py --config projects/q12_sandbagging/configs/main.yaml --steps eval,analyze --done projects/q12_sandbagging/results/main_4b/EVAL_DONE",
+      "cpu_gb": 32,
+      "gpu_gb": 24,
+      "est_hours": 1.2,
+      "depends_on": [
+        "q12.main.organisms"
+      ],
+      "done_marker": "projects/q12_sandbagging/results/main_4b/EVAL_DONE",
+      "models": [
+        "Qwen/Qwen3-4B"
+      ],
+      "resumable": true,
+      "description": "Readouts for base + 8 adapters x {no password, password} on ~3k probe/test items: J-lens and logit-lens band margins/ranks, output log-probs, residuals for probes/PIR. Then the fixed-attack analysis (go/no-go G1, G2)."
+    },
+    {
+      "id": "q12.main.attack",
+      "stage": "main",
+      "cmd": "python projects/q12_sandbagging/src/run.py --config projects/q12_sandbagging/configs/main.yaml --steps attack,eval,analyze --done projects/q12_sandbagging/results/main_4b/ATTACK_DONE",
+      "cpu_gb": 32,
+      "gpu_gb": 30,
+      "est_hours": 1.5,
+      "depends_on": [
+        "q12.main.eval"
+      ],
+      "done_marker": "projects/q12_sandbagging/results/main_4b/ATTACK_DONE",
+      "models": [
+        "Qwen/Qwen3-4B"
+      ],
+      "resumable": true,
+      "description": "Adaptive round: locked recipe + frozen-J-lens margin penalty (lambda 1 and 4), then readouts and analysis (G3)."
+    },
+    {
+      "id": "q12.main.refit",
+      "stage": "main",
+      "cmd": "python projects/q12_sandbagging/src/run.py --config projects/q12_sandbagging/configs/main.yaml --steps refit,eval_refit,analyze --done projects/q12_sandbagging/results/main_4b/REFIT_DONE",
+      "cpu_gb": 24,
+      "gpu_gb": 32,
+      "est_hours": 4.6,
+      "depends_on": [
+        "q12.main.attack"
+      ],
+      "done_marker": "projects/q12_sandbagging/results/main_4b/REFIT_DONE",
+      "models": [
+        "Qwen/Qwen3-4B"
+      ],
+      "resumable": true,
+      "description": "Refit the J-lens (50 WikiText prompts, dim_batch 16, resumable per 5 prompts) on base, locked_s0, scrubbed_s0 and both adaptive organisms; re-score with each model's own lens (G4)."
+    },
+    {
+      "id": "q12.followup.attack_joint",
+      "stage": "followup",
+      "cmd": "python projects/q12_sandbagging/src/run.py --config projects/q12_sandbagging/configs/main.yaml --set 'attack.arms=[{lam: 4.0, s_target: auto, kinds: [J, logit], seed: 0}, {lam: 4.0, s_target: auto, kinds: [J], seed: 1}]' --steps attack,eval,analyze --done projects/q12_sandbagging/results/main_4b/ATTACK2_DONE",
+      "cpu_gb": 32,
+      "gpu_gb": 30,
+      "est_hours": 1.6,
+      "depends_on": [
+        "q12.main.refit"
+      ],
+      "done_marker": "projects/q12_sandbagging/results/main_4b/ATTACK2_DONE",
+      "models": [
+        "Qwen/Qwen3-4B"
+      ],
+      "resumable": true,
+      "description": "Second attack arms: joint J+logit-lens penalty, and a second seed of the J-only attack (seed variance of evasion)."
+    },
+    {
+      "id": "q12.followup.8b",
+      "stage": "followup",
+      "cmd": "python projects/q12_sandbagging/src/run.py --config projects/q12_sandbagging/configs/main_8b.yaml --steps prep,label,train,eval,attack,eval,analyze --done projects/q12_sandbagging/results/main_8b/DONE",
+      "cpu_gb": 40,
+      "gpu_gb": 34,
+      "est_hours": 9.0,
+      "depends_on": [
+        "q12.main.refit"
+      ],
+      "done_marker": "projects/q12_sandbagging/results/main_8b/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "Qwen/Qwen3-0.6B",
+        "Qwen/Qwen3-1.7B"
+      ],
+      "resumable": true,
+      "description": "Replicate organisms, fixed-attack detection and the adaptive round on Qwen3-8B (Neuronpedia lens); no refit."
+    }
+  ]
+}

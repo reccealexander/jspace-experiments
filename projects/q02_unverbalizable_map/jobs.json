@@ -1,0 +1,190 @@
+{
+  "project": "q02_unverbalizable_map",
+  "jobs": [
+    {
+      "id": "q02.download",
+      "stage": "download",
+      "cmd": "python projects/q02_unverbalizable_map/src/download.py --what nla8b ao8b alpaca nla17b --done projects/q02_unverbalizable_map/results/download/DONE",
+      "cpu_gb": 4,
+      "gpu_gb": 0,
+      "est_hours": 0.7,
+      "depends_on": [],
+      "done_marker": "projects/q02_unverbalizable_map/results/download/DONE",
+      "models": [
+        "asher577/nla-qwen3-8b",
+        "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B",
+        "Strongich/nla-qwen3-1.7b-L20-av",
+        "Strongich/nla-qwen3-1.7b-L20-ar"
+      ],
+      "resumable": true,
+      "description": "34 GB of verbalizer weights (NLA 8B 27.4 GB, AO 0.7 GB, NLA 1.7B 6.2 GB) + alpaca prompts into HF_HOME; no GPU"
+    },
+    {
+      "id": "q02.smoke06",
+      "stage": "smoke",
+      "cmd": "bash -c 'for s in A B C; do python projects/q02_unverbalizable_map/src/run.py --config projects/q02_unverbalizable_map/configs/${s}_dev06.yaml || exit 1; done && touch projects/q02_unverbalizable_map/results/smoke06.DONE'",
+      "cpu_gb": 12,
+      "gpu_gb": 12,
+      "est_hours": 0.3,
+      "depends_on": [
+        "q02.download"
+      ],
+      "done_marker": "projects/q02_unverbalizable_map/results/smoke06.DONE",
+      "models": [
+        "Qwen/Qwen3-0.6B"
+      ],
+      "resumable": true,
+      "description": "All three stages on Qwen3-0.6B (our lens) with the J-lens stub verbalizer (no NLA exists for 0.6B); needs only alpaca from the download"
+    },
+    {
+      "id": "q02.smokeA",
+      "stage": "smoke",
+      "cmd": "python projects/q02_unverbalizable_map/src/run.py --config projects/q02_unverbalizable_map/configs/A_smoke.yaml",
+      "cpu_gb": 16,
+      "gpu_gb": 30,
+      "est_hours": 0.4,
+      "depends_on": [
+        "q02.download"
+      ],
+      "done_marker": "projects/q02_unverbalizable_map/results/A_smoke/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "asher577/nla-qwen3-8b"
+      ],
+      "resumable": true,
+      "description": "Stage A on Qwen3-8B + asher577 NLA, 16 activations x 9 conditions; go/no-go G0 (full-activation FVE >= 0.5) and logs explanations/hour for the main estimate"
+    },
+    {
+      "id": "q02.smokeB",
+      "stage": "smoke",
+      "cmd": "python projects/q02_unverbalizable_map/src/run.py --config projects/q02_unverbalizable_map/configs/B_smoke.yaml",
+      "cpu_gb": 16,
+      "gpu_gb": 32,
+      "est_hours": 0.4,
+      "depends_on": [
+        "q02.download"
+      ],
+      "done_marker": "projects/q02_unverbalizable_map/results/B_smoke/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "asher577/nla-qwen3-8b",
+        "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B"
+      ],
+      "resumable": true,
+      "description": "Stage B on Qwen3-8B: 3 concepts, 1 carrier, 1 strength, all five arms incl. AO and J-clamp"
+    },
+    {
+      "id": "q02.smokeC",
+      "stage": "smoke",
+      "cmd": "python projects/q02_unverbalizable_map/src/run.py --config projects/q02_unverbalizable_map/configs/C_smoke.yaml",
+      "cpu_gb": 16,
+      "gpu_gb": 34,
+      "est_hours": 0.4,
+      "depends_on": [
+        "q02.download"
+      ],
+      "done_marker": "projects/q02_unverbalizable_map/results/C_smoke/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "asher577/nla-qwen3-8b",
+        "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B"
+      ],
+      "resumable": true,
+      "description": "Stage C on Qwen3-8B (eager attention): 2 reader organisms x 20 LoRA steps, directional-J check, all arms"
+    },
+    {
+      "id": "q02.A_main",
+      "stage": "main",
+      "cmd": "python projects/q02_unverbalizable_map/src/run.py --config projects/q02_unverbalizable_map/configs/A_main.yaml",
+      "cpu_gb": 16,
+      "gpu_gb": 30,
+      "est_hours": 3.5,
+      "depends_on": [
+        "q02.smokeA"
+      ],
+      "done_marker": "projects/q02_unverbalizable_map/results/A_main/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "asher577/nla-qwen3-8b"
+      ],
+      "resumable": true,
+      "description": "Stage A: 400 L24 activations (WikiText + chat) x 21 conditions (rank sweep, cone k=16/64, random/PCA/logit controls) through the NLA; subspace-resolved FVE, claim attribution, specifics precision"
+    },
+    {
+      "id": "q02.B_main",
+      "stage": "main",
+      "cmd": "python projects/q02_unverbalizable_map/src/run.py --config projects/q02_unverbalizable_map/configs/B_main.yaml",
+      "cpu_gb": 16,
+      "gpu_gb": 32,
+      "est_hours": 3.5,
+      "depends_on": [
+        "q02.smokeB"
+      ],
+      "done_marker": "projects/q02_unverbalizable_map/results/B_main/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "asher577/nla-qwen3-8b",
+        "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B"
+      ],
+      "resumable": true,
+      "description": "Stage B: 48 concepts x 6 components x 3 strengths x 4 carriers; probe / J-lens / NLA / AO / self-report (forced, clamped, generated) + logprob uplift"
+    },
+    {
+      "id": "q02.C_main",
+      "stage": "main",
+      "cmd": "python projects/q02_unverbalizable_map/src/run.py --config projects/q02_unverbalizable_map/configs/C_main.yaml",
+      "cpu_gb": 16,
+      "gpu_gb": 34,
+      "est_hours": 2.5,
+      "depends_on": [
+        "q02.smokeC"
+      ],
+      "done_marker": "projects/q02_unverbalizable_map/results/C_main/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "asher577/nla-qwen3-8b",
+        "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B"
+      ],
+      "resumable": true,
+      "description": "Stage C: 5 reader-LoRA organisms (linear: semantic / J-in / J-out; XOR: J-in / J-out) at L14; behavior, ablation, linear vs MLP probes by layer, base vs trained directional J, self-report, NLA, AO"
+    },
+    {
+      "id": "q02.A_17b",
+      "stage": "followup",
+      "cmd": "python projects/q02_unverbalizable_map/src/run.py --config projects/q02_unverbalizable_map/configs/A_17b.yaml",
+      "cpu_gb": 12,
+      "gpu_gb": 14,
+      "est_hours": 1.5,
+      "depends_on": [
+        "q02.A_main"
+      ],
+      "done_marker": "projects/q02_unverbalizable_map/results/A_17b/DONE",
+      "models": [
+        "Qwen/Qwen3-1.7B",
+        "Strongich/nla-qwen3-1.7b-L20-av",
+        "Strongich/nla-qwen3-1.7b-L20-ar"
+      ],
+      "resumable": true,
+      "description": "Stage A replicated with a second, independently trained NLA (Strongich, Qwen3-1.7B L20, embedding-replacement protocol)"
+    },
+    {
+      "id": "q02.B_inj18",
+      "stage": "followup",
+      "cmd": "python projects/q02_unverbalizable_map/src/run.py --config projects/q02_unverbalizable_map/configs/B_inj18.yaml",
+      "cpu_gb": 16,
+      "gpu_gb": 32,
+      "est_hours": 3.0,
+      "depends_on": [
+        "q02.B_main"
+      ],
+      "done_marker": "projects/q02_unverbalizable_map/results/B_inj18/DONE",
+      "models": [
+        "Qwen/Qwen3-8B",
+        "asher577/nla-qwen3-8b",
+        "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_Qwen3-8B"
+      ],
+      "resumable": true,
+      "description": "Stage B with injection at L18 and the NLA reading L24: is propagated non-J content still verbalizable downstream?"
+    }
+  ]
+}

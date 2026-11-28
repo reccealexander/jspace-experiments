@@ -1,0 +1,51 @@
+# Q08 follow-up: third seed. Same out_dir as main; rerun eval, select, lens, analyze, fingerprint afterwards.
+name: followup_seed2
+out_dir: projects/q08_distillation_depth/results/main
+device: cuda
+student: Qwen/Qwen3-0.6B-Base
+teacher: Qwen/Qwen3-4B
+tokenizer: Qwen/Qwen3-0.6B            # post-trained tokenizer (same vocab as Base)
+teacher_lens: lenses/neuronpedia/qwen3-4b/jlens/Salesforce-wikitext/Qwen3-4B_jacobian_lens.pt
+seeds: [0, 1, 2]
+data:
+  mix: {gsm8k: 0.5, dolly: 0.5}
+  n_train: 12800
+  n_eval_prompts: 256
+  n_eval_texts: 64
+  n_acc: 256
+  eval_batch: 8                       # sequences per full-vocab scoring pack
+  gen_batch: 64
+teacher_rollouts: {max_new_tokens: 256, batch: 64, temperature: 1.0}
+train:                                # defaults for every arm (q08.opd.ArmConfig fields)
+  steps: 400
+  prompts_per_step: 32
+  micro_batch: 8
+  lr: 2.0e-6
+  warmup_steps: 10
+  schedule: cosine
+  max_new_tokens: 256
+  gen_batch: 64
+  ckpt_steps: [10, 20, 40, 70, 100, 150, 200, 300, 400]
+  resume_every: 25
+arms:
+  fkl: {arm: fkl}
+  rkl: {arm: rkl, rkl_estimator: token}
+  sft: {arm: sft}
+  grpo: {arm: grpo, steps: 300, prompts_per_step: 16, group_size: 8, lr: 1.0e-6, schedule: constant,
+         ckpt_steps: [10, 20, 40, 70, 100, 150, 200, 300]}
+eval: {max_new_tokens: 256, max_positions: 4096}
+lens:
+  n_prompts: 100
+  dim_batch: 128
+  prompts_file: lenses/ours/qwen3-0.6b/prompts.json
+  levels: [low, high]
+  noise_subject: rkl_s0
+existing_lenses:                      # reused only if n_prompts and the prompt list match
+  Qwen/Qwen3-0.6B: lenses/ours/qwen3-0.6b/lens_n100.pt
+  Qwen/Qwen3-1.7B: lenses/ours/qwen3-1.7b/lens_n100.pt
+  Qwen/Qwen3-1.7B-Base: lenses/ours/qwen3-1.7b-base/lens_n100.pt
+references:
+  - {name: qwen3-0.6b, base: Qwen/Qwen3-0.6B-Base, donor: Qwen/Qwen3-0.6B}
+  - {name: qwen3-1.7b, base: Qwen/Qwen3-1.7B-Base, donor: Qwen/Qwen3-1.7B}
+analysis: {n_tokens: 2000, n_proc_fit: 6000, n_proc_test: 1000, B: 100, graft_texts: 32}
+fingerprint: {n_bins: 10, n_perm: 2000}

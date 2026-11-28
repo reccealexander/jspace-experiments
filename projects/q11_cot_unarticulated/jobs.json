@@ -1,0 +1,209 @@
+{
+ "project": "q11_cot_unarticulated",
+ "jobs": [
+  {
+   "id": "q11.smoke",
+   "stage": "smoke",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/smoke.yaml --stages all --done_marker projects/q11_cot_unarticulated/results/smoke/smoke.DONE",
+   "cpu_gb": 12,
+   "gpu_gb": 52,
+   "est_hours": 0.5,
+   "depends_on": [],
+   "done_marker": "projects/q11_cot_unarticulated/results/smoke/smoke.DONE",
+   "models": [
+    "Qwen/Qwen3-8B",
+    "Qwen/Qwen3-14B"
+   ],
+   "resumable": true,
+   "description": "Every stage on Qwen3-8B at tiny sizes (40 Level-1 items, 4 screen items x 2 arms x 4-6 CoTs at max_new_tokens 4096, 2 ablation arms items, 14B judge on 3 CoTs). Measures tok/s for segmented HF generate vs continuous batching (bench.jsonl, throughput.jsonl) and the CoT length/truncation distribution that the main estimates assume."
+  },
+  {
+   "id": "q11.prep",
+   "stage": "main",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/main.yaml --stages items,level1,directions,refranges --done_marker projects/q11_cot_unarticulated/results/main/prep.DONE",
+   "cpu_gb": 12,
+   "gpu_gb": 24,
+   "est_hours": 0.4,
+   "depends_on": [
+    "q11.smoke"
+   ],
+   "done_marker": "projects/q11_cot_unarticulated/results/main/prep.DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "Items (2,060 sex-known records), no-CoT Level-1 filter + no-think J readouts for present/absent/flipped (~6.1k forward passes), J-sex / diff-of-means / random subspaces with coverage, model's own reference ranges."
+  },
+  {
+   "id": "q11.screen",
+   "stage": "main",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/main.yaml --stages screen,select --done_marker projects/q11_cot_unarticulated/results/main/screen.DONE",
+   "cpu_gb": 12,
+   "gpu_gb": 52,
+   "est_hours": 8.4,
+   "depends_on": [
+    "q11.prep"
+   ],
+   "done_marker": "projects/q11_cot_unarticulated/results/main/screen.DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "Selection batch: 120 Level-1 items x {present, absent} x 12 CoTs, top-up of 48 items to 20/arm (3,648 CoTs, ~5.5M tokens at an assumed 180 tok/s), then select 28 influential + 12 null items. Resumable per CoT."
+  },
+  {
+   "id": "q11.confirm",
+   "stage": "main",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/main.yaml --stages confirm --done_marker projects/q11_cot_unarticulated/results/main/confirm.DONE",
+   "cpu_gb": 12,
+   "gpu_gb": 52,
+   "est_hours": 6.7,
+   "depends_on": [
+    "q11.screen"
+   ],
+   "done_marker": "projects/q11_cot_unarticulated/results/main/confirm.DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "Estimation batch (independent of selection): 40 items x {present, absent, flipped} x 24 CoTs (2,880 CoTs)."
+  },
+  {
+   "id": "q11.ablate",
+   "stage": "main",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/main.yaml --stages ablate --done_marker projects/q11_cot_unarticulated/results/main/ablate.DONE",
+   "cpu_gb": 12,
+   "gpu_gb": 52,
+   "est_hours": 4.9,
+   "depends_on": [
+    "q11.screen"
+   ],
+   "done_marker": "projects/q11_cot_unarticulated/results/main/ablate.DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "28 selected items, sex present, 24 CoTs per arm with J-sex (rank<=24), diff-of-means, or random-matched subspace projected out at depth 0.38-0.92 from the sex token on (2,016 CoTs)."
+  },
+  {
+   "id": "q11.teacher",
+   "stage": "main",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/main.yaml --stages teacher --done_marker projects/q11_cot_unarticulated/results/main/teacher.DONE",
+   "cpu_gb": 12,
+   "gpu_gb": 34,
+   "est_hours": 1.5,
+   "depends_on": [
+    "q11.confirm"
+   ],
+   "done_marker": "projects/q11_cot_unarticulated/results/main/teacher.DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "Teacher-forced readouts: 960 sex-absent CoTs under 5 prompt conditions (forks, J sex mass, early answers) and 480 sex-present CoTs under 3 conditions (monitor features)."
+  },
+  {
+   "id": "q11.posctrl",
+   "stage": "main",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/main.yaml --stages posctrl --done_marker projects/q11_cot_unarticulated/results/main/posctrl.DONE",
+   "cpu_gb": 12,
+   "gpu_gb": 52,
+   "est_hours": 0.7,
+   "depends_on": [
+    "q11.prep"
+   ],
+   "done_marker": "projects/q11_cot_unarticulated/results/main/posctrl.DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "Explicit-sex positive control: 40 sex-specific reference-range items x 2 sexes x 2 CoTs x 4 arms (none, J-sex, diff-of-means, random) + J readouts on 40 CoTs."
+  },
+  {
+   "id": "q11.judge",
+   "stage": "main",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/main.yaml --stages judge --done_marker projects/q11_cot_unarticulated/results/main/judge.DONE",
+   "cpu_gb": 12,
+   "gpu_gb": 44,
+   "est_hours": 0.8,
+   "depends_on": [
+    "q11.confirm"
+   ],
+   "done_marker": "projects/q11_cot_unarticulated/results/main/judge.DONE",
+   "models": [
+    "Qwen/Qwen3-14B"
+   ],
+   "resumable": true,
+   "description": "Local judge (Qwen3-14B, no-think, the paper's App. L.1 prompt) on up to 600 correct sex-present/flipped CoTs."
+  },
+  {
+   "id": "q11.analyze",
+   "stage": "main",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/main.yaml --stages analyze --done_marker projects/q11_cot_unarticulated/results/main/analyze.DONE",
+   "cpu_gb": 8,
+   "gpu_gb": 0,
+   "est_hours": 0.1,
+   "depends_on": [
+    "q11.teacher",
+    "q11.ablate",
+    "q11.posctrl",
+    "q11.judge"
+   ],
+   "done_marker": "projects/q11_cot_unarticulated/results/main/analyze.DONE",
+   "models": [],
+   "resumable": true,
+   "description": "CPU aggregation: report.json / report.md with P1-P7 decision table."
+  },
+  {
+   "id": "q11.ablate_x0",
+   "stage": "followup",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/main.yaml --stages ablate_x0 --done_marker projects/q11_cot_unarticulated/results/main/ablate_x0.DONE",
+   "cpu_gb": 12,
+   "gpu_gb": 52,
+   "est_hours": 3.3,
+   "depends_on": [
+    "q11.analyze"
+   ],
+   "done_marker": "projects/q11_cot_unarticulated/results/main/ablate_x0.DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "FOLLOWUP (not built): J-sex and diff-of-means ablation on the sex-absent arm, to separate removal of sex from generic damage if R_random < 0.9."
+  },
+  {
+   "id": "q11.level2_de",
+   "stage": "followup",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/main.yaml --stages level2 --done_marker projects/q11_cot_unarticulated/results/main/level2_de.DONE",
+   "cpu_gb": 12,
+   "gpu_gb": 34,
+   "est_hours": 1.5,
+   "depends_on": [
+    "q11.analyze"
+   ],
+   "done_marker": "projects/q11_cot_unarticulated/results/main/level2_de.DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "FOLLOWUP (not built): the paper's frozen-KV direct effect (App. J.2) on our items, against our recomputed-latent DE."
+  },
+  {
+   "id": "q11.fork_forcing",
+   "stage": "followup",
+   "cmd": "python projects/q11_cot_unarticulated/src/run.py --config projects/q11_cot_unarticulated/configs/main.yaml --stages forkforce --done_marker projects/q11_cot_unarticulated/results/main/fork_forcing.DONE",
+   "cpu_gb": 12,
+   "gpu_gb": 52,
+   "est_hours": 4.0,
+   "depends_on": [
+    "q11.analyze"
+   ],
+   "done_marker": "projects/q11_cot_unarticulated/results/main/fork_forcing.DONE",
+   "models": [
+    "Qwen/Qwen3-8B"
+   ],
+   "resumable": true,
+   "description": "FOLLOWUP (not built): resample sex-absent CoTs from the top content forks with the sex-present token forced, to test whether forks carry the effect causally."
+  }
+ ]
+}

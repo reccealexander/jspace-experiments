@@ -1,0 +1,7 @@
+# Matched 8B-Base arm (our lens fit, n=200) with the Qwen-Scope 8B-Base SAE.
+inherit: main_8b.yaml
+model: Qwen/Qwen3-8B-Base
+lens: lenses/ours/qwen3-8b-base/lens_n200.pt
+phase1c: null
+out: projects/q05_sharp_directions/results/local/qwen3-8b-base
+out_global: projects/q05_sharp_directions/results/global/qwen3-8b-base
