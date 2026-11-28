@@ -7,3 +7,13 @@ lenses/
 .ipynb_checkpoints/
 .env
 *.egg-info/
+
+# Local instructions and operational artifacts
+AGENTS.md
+AGENTS_README.md
+README.agents.md
+projects/README.md
+*.log
+*.done
+*.status
+.pytest_cache/

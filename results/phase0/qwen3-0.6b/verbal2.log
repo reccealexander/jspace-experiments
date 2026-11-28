@@ -1,15 +1,0 @@
-Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:  59%|█████▊    | 182/311 [00:00<00:00, 1801.40it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 2383.25it/s]
-HFLensModel(Qwen3ForCausalLM, n_layers=28, d_model=1024) JacobianLens(d_model=1024, n_prompts=466, source_layers=[0..26] (27 layers)) band layers [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
-
-===== verbal2
-verbal2: 47 trials over 9 categories; answers {'country': 'India', 'color': 'Red', 'fruit': 'Apple', 'planet': 'M', 'tree': 'Tree', 'bird': 'A', 'beverage': 'tea', 'organ': 'Organ', 'river': 'River'}; skipped ['sport', 'instrument', 'language', 'profession', 'city']
-  base top5 0.09
-          jlens_all_a1: top1 0.15  top5 0.28 [0.17,0.42]  kept 0.62
-          jlens_all_a2: top1 0.30  top5 0.40 [0.28,0.55]  kept 0.36
-        jlens_final_a1: top1 0.06  top5 0.17 [0.09,0.30]  kept 0.83
-        jlens_final_a2: top1 0.11  top5 0.28 [0.17,0.42]  kept 0.70
-          logit_all_a1: top1 0.11  top5 0.26 [0.15,0.40]  kept 0.55
-          logit_all_a2: top1 0.23  top5 0.38 [0.26,0.53]  kept 0.34
-        logit_final_a1: top1 0.06  top5 0.13 [0.06,0.25]  kept 0.68
-        logit_final_a2: top1 0.13  top5 0.26 [0.15,0.40]  kept 0.40
-[verbal2 done in 238s]

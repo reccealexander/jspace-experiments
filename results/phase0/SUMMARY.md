@@ -15,9 +15,7 @@ correct at baseline).
 
 ## 0.1-0.2 Setup and smoke test
 
-- DGX Spark (GB10, sm_121 through sm_120 kernels), torch 2.14.1+cu130,
-  transformers 5.23, jlens at 581d398. The jlens adapter's logits match HF
-  exactly.
+- The jlens adapter logits match HF exactly (jlens at 581d398).
 - On "currency of the country shaped like a boot", 4B and 8B read out Italy at
   J-lens rank 1 around 69-74% depth, then euro. 1.7B never surfaces Italy but
   still answers "euro" (`NOTES.md`).
@@ -34,10 +32,8 @@ Our Qwen3-1.7B fit compared with Neuronpedia's, mean over layers at 35-90% depth
 | 466 | 0.996 | 0.89 | 0.91 | 0.043 |
 | logit lens | - | 0.20 | 0.23 | 6.2 |
 
-Cost on the Spark: 17 s per prompt for 1.7B with `torch.compile` (2.9 h for
-466 prompts), and about 8.5 s per prompt for 0.6B. Neuronpedia's B200 took 1.5 s
-per prompt. For 4B and above use Neuronpedia's lenses; fit our own only for
-models without one (for example distilled students).
+For 4B and above use Neuronpedia lenses; fit new lenses for models without one
+(for example distilled students).
 
 ## 0.5 Replication
 

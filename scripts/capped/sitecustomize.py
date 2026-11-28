@@ -1,6 +1,5 @@
 """Loaded at interpreter start by scripts/capped.sh (via PYTHONPATH). Caps PyTorch's
-GPU allocations at JSPACE_GPU_GB: on the Spark's unified memory, CUDA allocations
-bypass the cgroup MemoryMax that capped.sh sets for CPU memory."""
+GPU allocations at JSPACE_GPU_GB independently of the CPU memory limit."""
 import os
 
 _gb = os.environ.get("JSPACE_GPU_GB")

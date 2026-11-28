@@ -1,17 +1,17 @@
-"""GPU job scheduler for projects/*/jobs.json (the queue contract in projects/README.md).
+"""GPU job scheduler for projects/*/jobs.json (the queue contract in README.md).
 
-Runs ONE job at a time from ~/mechinterp, each under scripts/capped.sh <cpu_gb> <gpu_gb>:
+Runs ONE job at a time from the repository root, each under scripts/capped.sh <cpu_gb> <gpu_gb>:
   download jobs -> smoke jobs (all projects) -> main jobs (by project priority) -> followup (opt-in).
 A job is skipped if its done_marker exists; it succeeds iff exit 0 AND the done_marker exists.
 A failed job marks its dependents as blocked; the queue carries on with everything else.
 
-Safety: waits for --wait-for files (e.g. results/queue4.done) before starting; before each job waits
+Safety: waits for --wait-for files (e.g. results/prerequisite.done) before starting; before each job waits
 until MemAvailable >= cpu_gb + gpu_gb + headroom; kills a job (whole process group) after
 max(1, timeout_factor * est_hours) hours. Touch projects/_infra/STOP to stop after the current job.
 
 usage:
-  python projects/_infra/scheduler.py --dry-run [--stages smoke,main] [--projects q01,q05]
-  python projects/_infra/scheduler.py --stages smoke --wait-for results/queue4.done
+  python projects/_infra/scheduler.py --dry-run [--stages smoke,main] [--projects q01,q08]
+  python projects/_infra/scheduler.py --stages smoke --wait-for results/prerequisite.done
 """
 import argparse
 import glob
@@ -23,7 +23,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(os.environ.get("JSPACE_SCHED_ROOT", Path.home() / "mechinterp"))
+ROOT = Path(os.environ.get("JSPACE_SCHED_ROOT", Path(__file__).resolve().parents[2]))
 INFRA = ROOT / "projects" / "_infra"
 STATUS = INFRA / "queue.status"
 STATE = INFRA / "queue_state.json"
@@ -110,7 +110,7 @@ def run_job(j, args):
         if STOP.exists() or waited > args.max_mem_wait_h * 3600:
             return "memory-timeout"
         time.sleep(60); waited += 60
-    inner = ("set +u; source .env; source .venv/bin/activate; "
+    inner = ("set -e; "
              f"export PYTHONPATH=\"$PYTHONPATH:{ROOT}\" TOKENIZERS_PARALLELISM=false; exec {j['cmd']}")
     cmd = ["scripts/capped.sh", str(j["cpu_gb"]), str(j["gpu_gb"]), "bash", "-c", inner]
     timeout = max(1.0, args.timeout_factor * j["est_hours"]) * 3600
@@ -135,8 +135,8 @@ def run_job(j, args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stages", default="smoke", help="comma list of download,smoke,main,followup")
-    ap.add_argument("--projects", default="", help="comma list of prefixes, e.g. q01,q05")
-    ap.add_argument("--wait-for", default="", help="comma list of files (relative to ~/mechinterp) to wait for")
+    ap.add_argument("--projects", default="", help="comma list of prefixes, e.g. q01,q08")
+    ap.add_argument("--wait-for", default="", help="comma list of files (relative to the repository root) to wait for")
     ap.add_argument("--headroom-gb", type=float, default=8)
     ap.add_argument("--timeout-factor", type=float, default=3.0)
     ap.add_argument("--max-mem-wait-h", type=float, default=6)

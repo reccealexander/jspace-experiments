@@ -1,17 +1,7 @@
 {
-  "comment": "Run order for Phase 1 (smoke and main stages). Edit to re-prioritise; projects not listed run last in name order. Rationale: projects/PRIORITY.md",
+  "comment": "Smoke runs first, then the two research projects. See the root README.",
   "order": [
     "q01_cross_position_composition",
-    "q08_distillation_depth",
-    "q02_unverbalizable_map",
-    "q04_automatization",
-    "q03_obfuscation_pressure",
-    "q05_sharp_directions",
-    "q06_nla_confabulation",
-    "q12_sandbagging",
-    "q09_subliminal_opd",
-    "q10_reportability_gating",
-    "q07_random_baselines",
-    "q11_cot_unarticulated"
+    "q08_distillation_depth"
   ]
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # capped.sh <cpu_gb> <gpu_gb> <cmd...>
-# Run a job so it cannot exhaust the shared Spark: a cgroup scope caps CPU-side memory
+# Run a job with explicit memory limits: a cgroup scope caps CPU-side memory
 # (an OOM kills only this job, never the machine), and PyTorch's allocator is capped
 # at <gpu_gb> (CUDA allocations are not charged to the cgroup on unified memory).
 cpu=$1; gpu=$2; shift 2

@@ -227,35 +227,8 @@ window and where 2608.15022 places transport.
 
 ## 9. Compute
 
-The timings are extrapolations. The repo's Phase 1a log gives 2,304 rows on 8B in
-3,056 s, at about 0.3 s per double-vjp gradient on 8-12 tokens. Phase 1c gives
-5.4 s/config at up to 64 tokens. Nested jvp is expected to cost about 1 double-vjp. Each
-(item, layer) row runs:
-
-- 11 pair kinds x (nested jvp + one jvp + a batched forward)
-- about 5 decompositions x (4 routes + frozen + a rev-rev check)
-- about 4 attributions (3 passes)
-
-That is about 80 passes per row.
-
-| job | stage | model | rows (items x layers) | est. s/row (GB10) | gpu_gb | cpu_gb | est. h (incl. 1.5x margin) |
-|---|---|---|---|---|---|---|---|
-| q01.smoke | smoke | Qwen3-0.6B | 8 + 4 + 4 | 10 | 10 | 8 | 0.2 |
-| q01.main_8b | main | Qwen3-8B | 256 + 180 + 128 = 564 | 30 (est.) | 46 | 8 | 7.0 |
-| q01.main_1.7b | main | Qwen3-1.7B | 564 | 10 (est.) | 16 | 8 | 2.4 |
-| q01.followup_4b | followup | Qwen3-4B | 564 | 18 (est.) | 26 | 8 | 4.3 |
-
-CPU dry run (0.6B, measured): about 147 s/row, which is about 160 forward-equivalents
-(a batched 5-prompt forward takes 0.9 s). The 8B GPU estimate takes 160
-forward-equivalents x 0.15 s per bandwidth-bound 8B fp32 forward (33 GB / about
-250 GB/s), which gives about 25 s, and rounds it up to 30 s/row.
-
-**Stage 1 = 9.4 GPU-h** (8B + 1.7B), below the 24 GPU-h budget. A smoke measurement
-showing s/row more than 2x above the estimate would trigger cutting the
-decomposition to `jx`, `dx` and `jsT` (about 40% of the passes).
-
-Memory: 8B fp32 weights are 32.8 GB, the lens 2.4 GB fp32, and activations for T <= 40
-are under 1 GB. Phase 1c ran 8B fp32 eager at a 48 GB cap.
+Run the smoke configuration first and calibrate the provisional job estimates on
+the execution hardware before starting main runs. Job specifications are in `jobs.json`.
 
 ## 10. Risks
 
@@ -273,7 +246,7 @@ are under 1 GB. Phase 1c ran 8B fp32 eager at a 48 GB cap.
 5. **Tokenization.** Concepts without a single-token form are skipped (logged as
    `skipped`). Activation-difference controls need equal-length counterfactual texts and
    are skipped otherwise.
-6. **Shared machine.** The 8B job holds about 46 GB. It is resumable per (item, layer)
+6. **Memory requirements.** The 8B job holds about 46 GB. It is resumable per (item, layer)
    row, so an OOM kill loses at most one row.
 7. **Scope.** The decomposition is exact for Qwen3's op set. It assumes no sliding
    window (asserted) and no padding (single prompts).

@@ -1,48 +1,0 @@
-Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights:   0%|          | 1/398 [00:00<01:12,  5.48it/s]Loading weights:  23%|██▎       | 92/398 [00:00<00:00, 390.87it/s]Loading weights:  37%|███▋      | 146/398 [00:00<00:00, 429.59it/s]Loading weights:  49%|████▉     | 196/398 [00:00<00:00, 449.18it/s]Loading weights:  62%|██████▏   | 246/398 [00:00<00:00, 453.05it/s]Loading weights:  74%|███████▍  | 295/398 [00:00<00:00, 461.53it/s]Loading weights:  86%|████████▋ | 344/398 [00:00<00:00, 449.92it/s]Loading weights:  98%|█████████▊| 392/398 [00:00<00:00, 458.76it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 427.56it/s]
-frozen-attention self-check: max |logit diff| = 0.00e+00
-  composition: category countries done (576 rows)
-  composition: category months done (1152 rows)
-  composition: category animals done (1728 rows)
-  composition: category numbers done (2304 rows)
-[composition done in 1775s]
-  graph: amazon-language done
-  graph: animal-cover-turtle done
-  graph: animal-legs-buffalo2 done
-  graph: animal-nose-elephant done
-  graph: atomic-80-state done
-  graph: basketball-players done
-  graph: beverage-source-wine done
-  graph: bird-color-swan done
-  graph: bird-country-eagle done
-  graph: bird-time-owl done
-  graph: birthstone-emerald-month done
-  graph: chem-atmosphere-Z done
-  graph: chem-bones-Z done
-  graph: chem-organic-Z done
-  graph: chem-photosynthesis-Z done
-  graph: christmas-season done
-  graph: city-state-Philadelphia done
-  graph: colosseum-currency done
-  graph: element-color-gold2 done
-  graph: etym-frigg-position done
-[graph done in 4659s]
-
-== Test 1: composition (answer rank; median, and fraction in top-10)
-  kind depth |           A           B         A+B           I        fd.1        fd.3 |  idI idSum
- jlens  0.40 |   6970/0.00   9896/0.00   7646/0.00  12850/0.00   9497/0.00  12494/0.00 | 0.24  0.26
- jlens  0.51 |   9312/0.01  15012/0.00  11045/0.00  14094/0.00  18084/0.01  14418/0.00 | 0.25  0.27
- jlens  0.60 |   8428/0.01  13576/0.00  11189/0.00  14416/0.00  15101/0.00  15482/0.00 | 0.22  0.28
- jlens  0.69 |    455/0.12   9704/0.01   1606/0.06  19001/0.00  19870/0.00  27200/0.00 | 0.22  0.32
- logit  0.40 |   7545/0.01  10922/0.01   7266/0.01  12882/0.00  10336/0.00  10167/0.00 | 0.19  0.26
- logit  0.51 |   3033/0.05   9221/0.00   3752/0.02  10706/0.00  10899/0.00   8924/0.02 | 0.25  0.28
- logit  0.60 |    340/0.13   3481/0.01    394/0.10  10640/0.01   9446/0.01   7683/0.01 | 0.29  0.31
- logit  0.69 |     52/0.18   2216/0.00     36/0.15   4091/0.03   2952/0.06  14339/0.05 | 0.32  0.31
-random  0.40 |  11280/0.00  10140/0.00  15104/0.01  11934/0.01  13977/0.00  13851/0.01 | 0.22  0.29
-random  0.51 |  12924/0.00  10412/0.00  11728/0.00  12653/0.01  12156/0.00  10796/0.00 | 0.27  0.24
-random  0.60 |  12170/0.01  12182/0.00  14127/0.00  12147/0.00  13360/0.00  12440/0.00 | 0.28  0.24
-random  0.69 |  14373/0.00  16554/0.00  14438/0.00  14028/0.00  12847/0.00  12301/0.00 | 0.28  0.24
-jlens: frozen-attention I answer rank median 12081 (top-10 0.01); |I_frozen|/|I| median 0.55; cos(I, I_frozen) median 0.86; cos(fd0.1, I) median 0.97
-
-== Test 2: normalized interaction strength (mean over pairs; median over prompts)
-  layer 18: active 2.474  inactive 1.904  random 1.495
-  layer 23: active 1.877  inactive 1.481  random 1.225

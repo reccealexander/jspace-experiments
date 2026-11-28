@@ -1,8 +1,0 @@
-# Join smoke: main_4b code path on 2 prompts x 1 depth x last position. Gates the Phase 1c
-# join (g1_norm match, active-token match, CUDA random-generator replay) before local_4b.
-inherit: main_4b.yaml
-prompt_subset: [0, 16]
-depths: [0.4]
-positions: [last]
-n_cov_prompts: 16
-out: projects/q05_sharp_directions/results/smoke/qwen3-4b/local

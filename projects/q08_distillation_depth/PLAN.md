@@ -309,42 +309,10 @@ refit lens):
 - **Multiple comparisons:** H1–H3 are the three primary tests. Everything else is
   exploratory and labelled as such.
 
-## 8. Compute (GB10 estimates; the smoke run replaces them with measured timings)
+## 8. Compute
 
-How the estimates were built:
-
-- Lens fit: 11.4 s/prompt (logged).
-- 0.6B HF sampling: ~30 ms/decode step at batch ≤128, so 256 steps ≈ 8–10 s per
-  batch. This is an estimate.
-- Teacher-4B scoring: ~1.5 s per 32 × 350 tokens. Student fwd+bwd: ~1 s.
-
-| job | GPU-h | GPU GB | notes |
-|---|---|---|---|
-| download (0.6B-Base, GSM8K, Dolly) | 0 | 0 | already fetched 2026-11-28 |
-| smoke (all stages, tiny sizes; not counted) | 0.45 | 36 | measures the per-step timings |
-| teacher rollouts (13k + 256) | 0.6 | 20 | 4B, T=1, ≤256 tokens |
-| base lens A+B | 0.7 | 12 | 2 × 100 prompts |
-| train FKL × 2 | 2.4 | 34 | about 11 s/step × 400 |
-| train RKL × 2 | 2.4 | 34 | |
-| train SFT × 2 | 0.4 | 22 | no generation |
-| train GRPO × 2 | 2.6 | 34 | about 15 s/step × 300 |
-| eval: 70 checkpoints + base + 2 refs | 2.0 | 30 | about 1.5 min per checkpoint |
-| lens refits (8 at κ_low + 6 at κ_high + 1 noise B-set; Qwen3 lenses reused) | 5.3 | 16 | 0.32 h each (+ load) |
-| analyze (14 subjects + 2 refs) | 2.5 | 34 | geometry, Procrustes, readouts, ~120 grafts each |
-| fingerprint + select | 0.1 | 4 | |
-| **Stage 1 total (main jobs in jobs.json)** | **19.0** | | 5 GPU-h (21%) margin under 24 |
-
-**Follow-ups** (not Stage 1):
-
-- 3rd seed for all arms (+6 h).
-- **Two-phase arms**, the closest model of the Qwen3 recipe: SFT → FKL and SFT → RKL
-  (+6 h).
-- Teacher 8B (+8 h), the teacher-invariance check.
-- RKL `token+pg` and `sampled` estimators (+5 h).
-- Off-policy logit-FKL arm (+3 h).
-- LR sensitivity (+5 h).
-- Student 1.7B-Base (+20 h).
-- Disjoint-token-set robustness (+0.5 h).
+Run the smoke configuration first and calibrate the provisional job estimates on
+the execution hardware before starting main runs. Job specifications are in `jobs.json`.
 
 ## 9. Go / no-go
 
@@ -380,5 +348,5 @@ How the estimates were built:
 5. **The plain format** makes the student's prompt distribution differ from the
    teacher's. The teacher scores responses written in a slightly unusual context.
    This is the same for all arms, so it cannot create arm differences.
-6. **Shared GPU timing.** The estimates are not measured on a quiet GPU. Every
+6. **Runtime estimates.** Calibrate estimates from the smoke run. Every
    job is resumable, and training checkpoints every 25 steps.

@@ -1,21 +1,0 @@
-Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 12459.20it/s]
-HFLensModel(Qwen3ForCausalLM, n_layers=36, d_model=2560) JacobianLens(d_model=2560, n_prompts=479, source_layers=[0..34] (35 layers)) band layers [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
-
-===== windowdiag
-probe_swap: 53/88 baseline-correct (skipped 2)
-   clamp_d38-70_a1: success 0.34 [0.23,0.47]  ctrl 0.13 | kept-answer 0.36 (ctrl 0.25) | parrot 0.00
-   clamp_d38-70_a2: success 0.45 [0.33,0.59]  ctrl 0.06 | kept-answer 0.30 (ctrl 0.11) | parrot 0.02
-   clamp_d38-92_a1: success 0.36 [0.24,0.49]  ctrl 0.11 | kept-answer 0.32 (ctrl 0.13) | parrot 0.08
-   clamp_d38-92_a2: success 0.30 [0.20,0.44]  ctrl 0.08 | kept-answer 0.21 (ctrl 0.08) | parrot 0.26
-   clamp_d50-92_a1: success 0.34 [0.23,0.47]  ctrl 0.11 | kept-answer 0.34 (ctrl 0.13) | parrot 0.08
-   clamp_d50-92_a2: success 0.30 [0.20,0.44]  ctrl 0.08 | kept-answer 0.23 (ctrl 0.06) | parrot 0.23
-  clamp_logit_d38-92_a2: success 0.30 [0.20,0.44]  ctrl 0.08 | kept-answer 0.23 (ctrl 0.17) | parrot 0.25
-flexible: 90/192 baseline-correct (skipped 0)
-   clamp_d38-70_a1: success 0.38 [0.28,0.48]  ctrl 0.14 | kept-answer 0.42 (ctrl 0.41) | parrot 0.00
-   clamp_d38-70_a2: success 0.39 [0.29,0.49]  ctrl 0.02 | kept-answer 0.27 (ctrl 0.11) | parrot 0.03
-   clamp_d38-92_a1: success 0.38 [0.28,0.48]  ctrl 0.14 | kept-answer 0.36 (ctrl 0.13) | parrot 0.04
-   clamp_d38-92_a2: success 0.27 [0.19,0.37]  ctrl 0.01 | kept-answer 0.08 (ctrl 0.03) | parrot 0.43
-   clamp_d50-92_a1: success 0.36 [0.26,0.46]  ctrl 0.09 | kept-answer 0.39 (ctrl 0.16) | parrot 0.04
-   clamp_d50-92_a2: success 0.24 [0.17,0.34]  ctrl 0.01 | kept-answer 0.08 (ctrl 0.03) | parrot 0.47
-  clamp_logit_d38-92_a2: success 0.23 [0.16,0.33]  ctrl 0.00 | kept-answer 0.19 (ctrl 0.23) | parrot 0.39
-[windowdiag done in 480s]

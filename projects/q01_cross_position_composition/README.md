@@ -22,19 +22,18 @@ configs/                smoke.yaml, main_8b.yaml, main_1.7b.yaml, followup_4b.ya
 tests/                  CPU pytest on tiny random-init Qwen3 (fp64 FD checks, additivity, attribution sums, e2e)
 ```
 
-## Run (always from `~/mechinterp` on the Spark)
+## Run (always from the repository root)
 
 Tests (CPU, about 40 s):
 
-    projects/_infra/cpu_run.sh 4 python -m pytest projects/q01_cross_position_composition/tests -q
+    CUDA_VISIBLE_DEVICES="" python -m pytest projects/q01_cross_position_composition/tests -q
 
-CPU dry run on Qwen3-0.6B (4 F1 + 2 F2 + 2 F3 prompts x 2 layers; peak RSS 3.6 GB in a
-4 GB light slot; about 40 min on 4 threads):
+CPU dry run on Qwen3-0.6B:
 
-    HF_HUB_OFFLINE=1 projects/_infra/cpu_run.sh 4 python -u projects/q01_cross_position_composition/src/run.py \
+    CUDA_VISIBLE_DEVICES="" python -u projects/q01_cross_position_composition/src/run.py \
         --config projects/q01_cross_position_composition/configs/dryrun_cpu.yaml
 
-GPU stages (queued by the orchestrator from `jobs.json`):
+GPU stages (listed in `jobs.json`):
 
 | stage | command |
 |---|---|

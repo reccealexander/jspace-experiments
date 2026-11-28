@@ -1,5 +1,5 @@
 """Layer-streamed forward passes for Qwen3 checkpoints too large to load whole on the
-shared Spark (e.g. Qwen3-32B: 64 GB in bf16).
+memory-constrained device (e.g. Qwen3-32B: 64 GB in bf16).
 
 Each decoder layer is built on the meta device, its weights are read from the
 safetensors shards straight into bf16 GPU tensors, every prompt's hidden state is

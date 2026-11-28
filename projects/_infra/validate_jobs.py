@@ -1,4 +1,4 @@
-"""Validate a project's jobs.json against the queue contract in projects/README.md.
+"""Validate a project's jobs.json against the queue contract in README.md.
 
 usage: python projects/_infra/validate_jobs.py projects/<dir>/jobs.json [...]
 """

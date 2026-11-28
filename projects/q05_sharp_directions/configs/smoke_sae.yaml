@@ -1,8 +1,0 @@
-# SAE-path smoke: same code path as main_1p7b_base, 1 prompt, 1 depth.
-inherit: main_1p7b_base.yaml
-prompt_subset: [0]
-depths: [0.6]
-hutchinson_probes: 16
-n_cov_prompts: 16
-out: projects/q05_sharp_directions/results/smoke/qwen3-1.7b-base/local
-out_global: projects/q05_sharp_directions/results/smoke/qwen3-1.7b-base/global

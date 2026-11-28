@@ -11,7 +11,7 @@ does Qwen3-Base → Qwen3 match? The design is in `PLAN.md`, the current state i
 src/run.py            stage runner (one config; smoke and main share every code path)
 src/q08/losses.py     token-level FKL / RKL (token, token+pg, sampled) / SFT / GRPO losses
 src/q08/rollout.py    exact T=1 sampling, response-aligned packing, TokenBridge (teacher <-> student vocab use)
-src/q08/opd.py        Trainer + ArmConfig: resumable FKL/RKL/SFT/GRPO trainer, full FT or LoRA  <- reusable (Q09)
+src/q08/opd.py        Trainer + ArmConfig: resumable FKL/RKL/SFT/GRPO trainer, full FT or LoRA
 src/q08/data.py       GSM8K / Dolly pools, prompt formats, GSM8K reward
 src/q08/graft.py      layer grafting (suffix / prefix / only / revert) and recovery profiles
 src/q08/geometry.py   J-lens CKA (wraps scripts/compare_models.py and geometry_bootstrap.py), Procrustes, residual CKA
@@ -23,13 +23,13 @@ configs/              smoke.yaml, main.yaml (differ only in sizes), followup_*.y
 tests/                CPU pytest on tiny random-init Qwen3s (real tokenizer and vocab)
 ```
 
-## Running (from `~/mechinterp` on the Spark)
+## Running (from the repository root)
 
-Tests (CPU, light slot):
+Tests (CPU):
 
-    projects/_infra/cpu_run.sh 4 python -m pytest projects/q08_distillation_depth/tests -q
+    CUDA_VISIBLE_DEVICES="" python -m pytest projects/q08_distillation_depth/tests -q
 
-GPU stages are queued by the orchestrator from `jobs.json`. To run one by hand:
+GPU stages are listed in `jobs.json`. To run one:
 
     python projects/q08_distillation_depth/src/run.py --config projects/q08_distillation_depth/configs/main.yaml --stage <stage> [--arm fkl --seed 0]
 
@@ -48,22 +48,4 @@ GPU stages are queued by the orchestrator from `jobs.json`. To run one by hand:
 
 Every stage skips finished work and writes `<stage>.DONE` on success.
 
-## Reusing the trainer (Q09)
-
-```python
-import sys; sys.path.insert(0, "projects/q08_distillation_depth/src")
-from q08.opd import ArmConfig, Trainer
-from q08.data import Item
-from q08.rollout import TokenBridge
-
-cfg = ArmConfig(arm="rkl", steps=200, prompts_per_step=32, lr=2e-6, ckpt_steps=[50, 100, 200])
-tr = Trainer(cfg, student, tok, "projects/q09_.../results/run0", pool=[Item(...), ...], teacher=teacher,
-             teacher_prompt_fn=lambda it: my_trait_prompt(it),   # e.g. teacher system prompt with the trait
-             student_prompt_fn=lambda it: f"Question: {it.question}\nAnswer:",
-             bridge=TokenBridge.qwen_default(tok))              # TokenBridge([]) if both use the same EOS
-tr.train()
-```
-
-- Students are full fine-tuned unless `lora={"r":..,"alpha":..}` is set. Analysis checkpoints are merged bf16 safetensors.
-- `fkl_prefix="teacher"` + `teacher_data` gives off-policy logit KD. `rkl_estimator` selects `token` | `token+pg` | `sampled`.
-- Sampling is exact T=1 (no top-k or top-p), so each estimator's expectation is the objective it claims to be (tests/test_losses.py).
+Students use full fine-tuning unless `lora` is configured. Analysis checkpoints are merged bf16 safetensors.

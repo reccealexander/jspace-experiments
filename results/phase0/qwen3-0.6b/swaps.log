@@ -1,17 +1,0 @@
-Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 6688.90it/s]
-HFLensModel(Qwen3ForCausalLM, n_layers=28, d_model=1024) JacobianLens(d_model=1024, n_prompts=466, source_layers=[0..26] (27 layers)) band layers [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
-
-===== swaps
-probe_swap: 8/88 baseline-correct (skipped 2)
-          jlens_a1: success 0.12 [0.02,0.47]  ctrl 0.00 | kept-answer 0.38 (ctrl 0.25) | parrot 0.00
-          jlens_a2: success 0.25 [0.07,0.59]  ctrl 0.00 | kept-answer 0.25 (ctrl 0.25) | parrot 0.00
-          logit_a1: success 0.00 [0.00,0.32]  ctrl 0.00 | kept-answer 0.62 (ctrl 0.50) | parrot 0.00
-          logit_a2: success 0.00 [0.00,0.32]  ctrl 0.00 | kept-answer 0.50 (ctrl 0.38) | parrot 0.00
-flexible: 51/192 baseline-correct (skipped 0)
-          jlens_a1: success 0.51 [0.38,0.64]  ctrl 0.08 | kept-answer 0.16 (ctrl 0.10) | parrot 0.00
-          jlens_a2: success 0.59 [0.45,0.71]  ctrl 0.04 | kept-answer 0.06 (ctrl 0.00) | parrot 0.00
-          logit_a1: success 0.04 [0.01,0.13]  ctrl 0.02 | kept-answer 0.90 (ctrl 0.82) | parrot 0.00
-          logit_a2: success 0.06 [0.02,0.16]  ctrl 0.02 | kept-answer 0.71 (ctrl 0.73) | parrot 0.02
-verbal_report: n=123 answers={'country': 'A', 'color': 'blue', 'fruit': 'banana', 'sport': 'cricket', 'instrument': 'A', 'planet': 'Mars', 'tree': 'A', 'bird': 'A', 'language': 'A', 'profession': '', 'beverage': 'tea', 'organ': 'A', 'city': 'A', 'river': 'A'}
-  jlens_a1=0.06 jlens_a2=0.16 logit_a1=0.11 logit_a2=0.19
-[swaps done in 137s]

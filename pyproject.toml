@@ -3,7 +3,11 @@ name = "jspace"
 version = "0.1.0"
 description = "Follow-up experiments on the J-space / Jacobian lens"
 requires-python = ">=3.10"
-dependencies = ["jlens", "torch", "transformers>=5.5"]
+dependencies = ["jlens", "torch>=2.6", "transformers>=5.5"]
+
+[project.optional-dependencies]
+experiments = ["accelerate", "datasets", "numpy", "scipy", "pyyaml", "safetensors", "peft"]
+test = ["pytest"]
 
 [build-system]
 requires = ["setuptools>=64"]

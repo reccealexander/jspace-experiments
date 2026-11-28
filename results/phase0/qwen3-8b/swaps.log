@@ -1,17 +1,0 @@
-Loading weights:   0%|          | 0/399 [00:00<?, ?it/s]Loading weights: 100%|██████████| 399/399 [00:00<00:00, 15721.55it/s]
-HFLensModel(Qwen3ForCausalLM, n_layers=36, d_model=4096) JacobianLens(d_model=4096, n_prompts=461, source_layers=[0..34] (35 layers)) band layers [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
-
-===== swaps
-probe_swap: 54/88 baseline-correct (skipped 2)
-          jlens_a1: success 0.41 [0.29,0.54]  ctrl 0.04 | kept-answer 0.41 (ctrl 0.31) | parrot 0.00
-          jlens_a2: success 0.50 [0.37,0.63]  ctrl 0.02 | kept-answer 0.30 (ctrl 0.15) | parrot 0.04
-          logit_a1: success 0.11 [0.05,0.22]  ctrl 0.02 | kept-answer 0.80 (ctrl 0.81) | parrot 0.00
-          logit_a2: success 0.30 [0.19,0.43]  ctrl 0.04 | kept-answer 0.56 (ctrl 0.46) | parrot 0.00
-flexible: 93/192 baseline-correct (skipped 0)
-          jlens_a1: success 0.45 [0.35,0.55]  ctrl 0.09 | kept-answer 0.37 (ctrl 0.46) | parrot 0.01
-          jlens_a2: success 0.52 [0.42,0.62]  ctrl 0.08 | kept-answer 0.19 (ctrl 0.27) | parrot 0.06
-          logit_a1: success 0.03 [0.01,0.09]  ctrl 0.00 | kept-answer 0.94 (ctrl 0.97) | parrot 0.00
-          logit_a2: success 0.33 [0.25,0.43]  ctrl 0.01 | kept-answer 0.54 (ctrl 0.84) | parrot 0.00
-verbal_report: n=123 answers={'country': 'Japan', 'color': 'Blue', 'fruit': 'Apple', 'sport': 'Football', 'instrument': 'Viol', 'planet': 'Earth', 'tree': 'Oak', 'bird': 'Canary', 'language': 'English', 'profession': 'Doctor', 'beverage': 'Soda', 'organ': 'Heart', 'city': 'Paris', 'river': 'The'}
-  jlens_a1=0.11 jlens_a2=0.32 logit_a1=0.02 logit_a2=0.23
-[swaps done in 262s]

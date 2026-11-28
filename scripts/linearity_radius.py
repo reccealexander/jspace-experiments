@@ -54,7 +54,7 @@ DELTA = 2e-3
 
 def load(model_name, lens_path):
     # device_map="cuda" materializes weights directly on the GPU; building on CPU and
-    # then calling .cuda() needs 2x the fp32 model in the Spark's shared memory
+    # then calling .cuda() temporarily duplicates the fp32 model weights
     hf = transformers.AutoModelForCausalLM.from_pretrained(
         model_name, dtype=torch.float32, attn_implementation="eager", device_map="cuda")
     tok = transformers.AutoTokenizer.from_pretrained(model_name)

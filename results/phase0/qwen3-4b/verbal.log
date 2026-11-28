@@ -1,7 +1,0 @@
-Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 8942.74it/s]
-HFLensModel(Qwen3ForCausalLM, n_layers=36, d_model=2560) JacobianLens(d_model=2560, n_prompts=479, source_layers=[0..34] (35 layers)) band layers [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
-
-===== verbal
-verbal_report (chat): n=124 answers={'country': 'Japan', 'color': 'Blue', 'fruit': 'Apple', 'sport': 'Football', 'instrument': 'P', 'planet': 'Earth', 'tree': 'Oak', 'bird': 'E', 'language': 'English', 'profession': 'Doctor', 'beverage': 'C', 'organ': 'L', 'city': 'Paris', 'river': 'Miss'}
-  jlens_a1=0.10 [0.06,0.17] jlens_a2=0.26 [0.19,0.34] logit_a1=0.04 [0.02,0.09] logit_a2=0.06 [0.03,0.12]
-[verbal done in 29s]
